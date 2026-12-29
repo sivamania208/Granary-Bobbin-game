@@ -3,7 +3,7 @@
 A plain JavaScript 2D Canvas game (`960x600`) with zero external libraries.
 
 ## Current Phase
-- **Phase 8: Thread Spools, Seam Progress, WIN & LOSE** — Each shot consumes one thread spool (visually emptied). Winding bobbins in order after a bounce grows the seam bar. Full seam sets `WIN`; empty spools with no active shuttles set `LOSE`.
+- **Phase 9: Cycling Hoppers** — Added hoppers that cycle between `OPEN` and `CLOGGED`; a clogged hopper snags the shuttle and ends the shot.
 
 ## Project Structure
 - `index.html` — Entry page loading the canvas and scripts.

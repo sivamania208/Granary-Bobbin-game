@@ -33,6 +33,7 @@
       this.threadLeft = 0;
       this.seamProgress = 0;
       this.walls = [];
+      this.hoppers = [];
       this.shuttles = [];
       this.physicsAccumulator = 0;
       this.aimAngle = -0.68;
@@ -112,6 +113,9 @@
       this.seamProgress = 0;
 
       this.walls = level.walls || [];
+      this.hoppers = (level.hoppers || []).map(function (hp) {
+        return new GB.Hopper(hp.x, hp.y, hp.w, hp.h, hp.cyclePeriod, hp.phaseOffset);
+      });
       this.shuttles = [];
       this.physicsAccumulator = 0;
     }
@@ -212,6 +216,10 @@
           this.aimPower = Math.max(0.35, Math.min(1.0, this.aimPower + axis.x * 0.75 * dt));
         }
 
+        for (let i = 0; i < this.hoppers.length; i += 1) {
+          this.hoppers[i].update(dt);
+        }
+
         // Fixed physics substep loop to prevent shuttle tunnelling
         const fixedStep = this.config.FIXED_STEP;
         const bounce = this.config.WALL_BOUNCE;
@@ -228,6 +236,18 @@
               this.walls,
               bounce
             );
+
+            // A clogged hopper snags the shuttle and ends the shot
+            if (shuttle.active) {
+              for (let hIdx = 0; hIdx < this.hoppers.length; hIdx += 1) {
+                const hopper = this.hoppers[hIdx];
+                if (hopper.clogged && hopper.containsCircle(shuttle.x, shuttle.y, shuttle.radius)) {
+                  shuttle.active = false;
+                  break;
+                }
+              }
+            }
+
             if (!shuttle.active) {
               this.shuttles.splice(i, 1);
               continue;
@@ -505,6 +525,11 @@
 
       // Angled deflector wall segments
       this.drawWalls(ctx, this.walls, c);
+
+      // Cycling open/clogged hoppers
+      for (let i = 0; i < this.hoppers.length; i += 1) {
+        this.hoppers[i].draw(ctx, c);
+      }
 
       // Thread spools on terraces
       for (let i = 0; i < this.spools.length; i += 1) {

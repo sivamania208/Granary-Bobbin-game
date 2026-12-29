@@ -31,6 +31,9 @@
         { x1: 310, y1: 185, x2: 455, y2: 140 },
         { x1: 560, y1: 210, x2: 685, y2: 265 },
         { x1: 880, y1: 150, x2: 912, y2: 290 }
+      ],
+      hoppers: [
+        { x: 465, y: 292, w: 62, h: 46, cyclePeriod: 4.2, phaseOffset: 0.0 }
       ]
     },
     {
@@ -51,6 +54,9 @@
       walls: [
         { x1: 340, y1: 170, x2: 500, y2: 125 },
         { x1: 850, y1: 170, x2: 905, y2: 320 }
+      ],
+      hoppers: [
+        { x: 470, y: 280, w: 62, h: 46, cyclePeriod: 3.8, phaseOffset: 0.5 }
       ]
     },
     {
@@ -68,6 +74,9 @@
       walls: [
         { x1: 360, y1: 210, x2: 520, y2: 150 },
         { x1: 870, y1: 130, x2: 905, y2: 280 }
+      ],
+      hoppers: [
+        { x: 500, y: 295, w: 62, h: 46, cyclePeriod: 3.6, phaseOffset: 1.2 }
       ]
     },
     {
@@ -85,6 +94,10 @@
       walls: [
         { x1: 320, y1: 190, x2: 470, y2: 145 },
         { x1: 580, y1: 190, x2: 720, y2: 250 }
+      ],
+      hoppers: [
+        { x: 455, y: 290, w: 62, h: 46, cyclePeriod: 3.4, phaseOffset: 0.0 },
+        { x: 645, y: 260, w: 62, h: 46, cyclePeriod: 3.8, phaseOffset: 1.9 }
       ]
     },
     {
@@ -103,6 +116,10 @@
         { x1: 300, y1: 175, x2: 450, y2: 130 },
         { x1: 560, y1: 180, x2: 700, y2: 240 },
         { x1: 875, y1: 140, x2: 910, y2: 290 }
+      ],
+      hoppers: [
+        { x: 435, y: 285, w: 62, h: 46, cyclePeriod: 3.2, phaseOffset: 0.0 },
+        { x: 660, y: 255, w: 62, h: 46, cyclePeriod: 3.2, phaseOffset: 1.6 }
       ]
     }
   ];

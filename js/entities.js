@@ -410,9 +410,122 @@
     }
   }
 
+  class Hopper {
+    constructor(x, y, width, height, cyclePeriod, phaseOffset) {
+      this.x = x;
+      this.y = y;
+      this.width = width || 62;
+      this.height = height || 48;
+      this.cyclePeriod = cyclePeriod || 4.0;
+      this.timer = phaseOffset || 0;
+      this.clogged = false;
+      this.update(0);
+    }
+
+    update(dt) {
+      this.timer += dt;
+      const t = ((this.timer % this.cyclePeriod) + this.cyclePeriod) % this.cyclePeriod;
+      this.clogged = t >= this.cyclePeriod * 0.5;
+    }
+
+    containsCircle(cx, cy, r) {
+      const hw = this.width * 0.5;
+      const hh = this.height * 0.5;
+      const closestX = Math.max(this.x - hw, Math.min(cx, this.x + hw));
+      const closestY = Math.max(this.y - hh, Math.min(cy, this.y + hh));
+      const dx = cx - closestX;
+      const dy = cy - closestY;
+      return dx * dx + dy * dy <= r * r;
+    }
+
+    draw(ctx, c) {
+      const hw = this.width * 0.5;
+      const hh = this.height * 0.5;
+
+      ctx.save();
+      ctx.translate(this.x, this.y);
+
+      // Drop shadow
+      ctx.fillStyle = "rgba(18, 10, 4, 0.42)";
+      ctx.beginPath();
+      ctx.moveTo(-hw, -hh + 4);
+      ctx.lineTo(hw, -hh + 4);
+      ctx.lineTo(hw * 0.55, hh + 4);
+      ctx.lineTo(-hw * 0.55, hh + 4);
+      ctx.closePath();
+      ctx.fill();
+
+      // Trapezoid hopper body
+      ctx.fillStyle = this.clogged ? "#5e2d24" : "#3a291a";
+      ctx.strokeStyle = this.clogged ? c.threadRed : c.wheatGold;
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.moveTo(-hw, -hh);
+      ctx.lineTo(hw, -hh);
+      ctx.lineTo(hw * 0.55, hh);
+      ctx.lineTo(-hw * 0.55, hh);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // Top rim
+      ctx.fillStyle = c.woodLight;
+      ctx.fillRect(-hw - 4, -hh - 6, this.width + 8, 8);
+      ctx.strokeStyle = c.woodDark;
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(-hw - 4, -hh - 6, this.width + 8, 8);
+
+      if (this.clogged) {
+        // Clogged grain & tangled thread plug
+        ctx.fillStyle = c.threadRed;
+        ctx.beginPath();
+        ctx.moveTo(-hw * 0.72, -hh + 10);
+        ctx.lineTo(hw * 0.72, -hh + 10);
+        ctx.lineTo(hw * 0.5, hh - 8);
+        ctx.lineTo(-hw * 0.5, hh - 8);
+        ctx.closePath();
+        ctx.fill();
+
+        // Crossed snag lines
+        ctx.strokeStyle = c.wheatBright;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(-14, -8);
+        ctx.lineTo(14, 10);
+        ctx.moveTo(14, -8);
+        ctx.lineTo(-14, 10);
+        ctx.stroke();
+
+        ctx.font = "bold 10px Georgia, serif";
+        ctx.fillStyle = c.cream;
+        ctx.textAlign = "center";
+        ctx.fillText("CLOGGED", 0, -hh - 11);
+      } else {
+        // Open flow chevrons
+        ctx.strokeStyle = c.wheatGold;
+        ctx.lineWidth = 2;
+        for (let oy = -8; oy <= 8; oy += 10) {
+          ctx.beginPath();
+          ctx.moveTo(-10, oy - 3);
+          ctx.lineTo(0, oy + 4);
+          ctx.lineTo(10, oy - 3);
+          ctx.stroke();
+        }
+
+        ctx.font = "bold 10px Georgia, serif";
+        ctx.fillStyle = c.wheatBright;
+        ctx.textAlign = "center";
+        ctx.fillText("OPEN", 0, -hh - 11);
+      }
+
+      ctx.restore();
+    }
+  }
+
   GB.DustMote = DustMote;
   GB.Bobbin = Bobbin;
   GB.ThreadSpool = ThreadSpool;
   GB.Launcher = Launcher;
   GB.ThreadShuttle = ThreadShuttle;
+  GB.Hopper = Hopper;
 })();
