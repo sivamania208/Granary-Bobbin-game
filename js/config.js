@@ -22,6 +22,7 @@
     AIM_DOT_STEP: 0.055,
     STATES: {
       MENU: "MENU",
+      HOW_TO_PLAY: "HOW_TO_PLAY",
       PLAYING: "PLAYING",
       PAUSED: "PAUSED",
       WIN: "WIN",

@@ -38,6 +38,8 @@
       this.progress = this.loadProgress();
       this.selectedLevelIndex = 0;
       this.levelButtons = [];
+      this.audioCtx = null;
+      this.muted = false;
       this.walls = [];
       this.wind = { x: 0, y: 0 };
       this.hoppers = [];
@@ -83,6 +85,71 @@
       };
     }
 
+    initAudio() {
+      if (this.audioCtx) {
+        if (this.audioCtx.state === "suspended") {
+          try {
+            this.audioCtx.resume();
+          } catch (err) {
+            // Ignore audio resume errors
+          }
+        }
+        return;
+      }
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (AudioCtx) {
+          this.audioCtx = new AudioCtx();
+        }
+      } catch (err) {
+        this.audioCtx = null;
+      }
+    }
+
+    playTone(freq, endFreq, duration, type, volume, delay) {
+      if (this.muted || !this.audioCtx) {
+        return;
+      }
+      try {
+        const now = this.audioCtx.currentTime + (delay || 0);
+        const osc = this.audioCtx.createOscillator();
+        const gain = this.audioCtx.createGain();
+        osc.type = type || "triangle";
+        osc.frequency.setValueAtTime(freq, now);
+        if (endFreq && endFreq !== freq) {
+          osc.frequency.exponentialRampToValueAtTime(endFreq, now + duration);
+        }
+        gain.gain.setValueAtTime(0.0001, now);
+        gain.gain.linearRampToValueAtTime(volume || 0.08, now + 0.01);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+        osc.connect(gain);
+        gain.connect(this.audioCtx.destination);
+        osc.start(now);
+        osc.stop(now + duration + 0.02);
+      } catch (err) {
+        // Ignore audio scheduling errors
+      }
+    }
+
+    playBeep(kind) {
+      if (this.muted) {
+        return;
+      }
+      this.initAudio();
+      if (kind === "action") {
+        this.playTone(300, 480, 0.11, "triangle", 0.08, 0);
+      } else if (kind === "success") {
+        this.playTone(523, 523, 0.1, "sine", 0.09, 0);
+        this.playTone(659, 659, 0.16, "sine", 0.09, 0.09);
+      } else if (kind === "damage") {
+        this.playTone(210, 95, 0.22, "sawtooth", 0.07, 0);
+      } else if (kind === "win") {
+        this.playTone(523, 523, 0.11, "triangle", 0.09, 0);
+        this.playTone(659, 659, 0.11, "triangle", 0.09, 0.1);
+        this.playTone(784, 988, 0.24, "triangle", 0.1, 0.2);
+      }
+    }
+
     launchShuttle(vx, vy) {
       if (this.threadLeft <= 0) {
         return;
@@ -100,6 +167,7 @@
       const anchor = this.getLaunchAnchor();
       this.shuttles.push(new GB.ThreadShuttle(anchor.x, anchor.y, vx, vy));
       this.spawnDustBurst(anchor.x, anchor.y, 10, this.config.COLORS.wheatBright);
+      this.playBeep("action");
     }
 
     spawnDustBurst(x, y, count, color) {
@@ -270,9 +338,36 @@
       const pausePressed = this.input.consumePress("KeyP");
       const resetPressed = this.input.consumePress("KeyR");
       const spacePressed = this.input.consumePress("Space");
+      const mutePressed = this.input.consumePress("KeyM");
+      const helpPressed = this.input.consumePress("KeyH");
+      const escPressed = this.input.consumePress("Escape");
       const releasedDrag = this.input.consumeMouseRelease();
 
+      if (enterPressed || pausePressed || resetPressed || spacePressed || helpPressed || releasedDrag) {
+        this.initAudio();
+      }
+
+      if (mutePressed) {
+        this.muted = !this.muted;
+        if (!this.muted) {
+          this.initAudio();
+        }
+      }
+
+      if (this.state === this.states.HOW_TO_PLAY) {
+        if (helpPressed || enterPressed || escPressed) {
+          this.setState(this.states.MENU);
+        }
+        this.input.clearPressed();
+        return;
+      }
+
       if (this.state === this.states.MENU) {
+        if (helpPressed) {
+          this.setState(this.states.HOW_TO_PLAY);
+          this.input.clearPressed();
+          return;
+        }
         // Keyboard 1-5 selects and starts an unlocked level
         for (let i = 0; i < this.levels.length; i += 1) {
           if (this.input.consumePress("Digit" + (i + 1)) && i < this.progress.unlockedLevel) {
@@ -448,6 +543,7 @@
                 const hopper = this.hoppers[hIdx];
                 if (hopper.clogged && hopper.containsCircle(shuttle.x, shuttle.y, shuttle.radius)) {
                   this.spawnDustBurst(shuttle.x, shuttle.y, 12, this.config.COLORS.threadRed);
+                  this.playBeep("damage");
                   shuttle.active = false;
                   break;
                 }
@@ -469,6 +565,7 @@
                     bobbin.wound = true;
                     bobbin.triggerSpin();
                     this.spawnDustBurst(bobbin.x, bobbin.y, 14, this.config.COLORS.wheatBright);
+                    this.playBeep("success");
                     this.nextBobbinOrder += 1;
                     this.seamProgress += 1;
                     this.score += 150 + shuttle.bounces * 25;
@@ -484,8 +581,10 @@
         // WIN when seam is full; LOSE when spools are empty and no shuttles remain in flight
         if (this.bobbins.length > 0 && this.seamProgress >= this.bobbins.length) {
           this.recordWinProgress();
+          this.playBeep("win");
           this.setState(this.states.WIN);
         } else if (this.threadLeft <= 0 && this.shuttles.length === 0) {
+          this.playBeep("damage");
           this.setState(this.states.LOSE);
         }
       }
@@ -524,6 +623,8 @@
 
       if (this.state === this.states.MENU) {
         this.drawTitleScreen(ctx, w, h, c);
+      } else if (this.state === this.states.HOW_TO_PLAY) {
+        this.drawHowToPlayScreen(ctx, w, h, c);
       } else if (this.state === this.states.PLAYING) {
         this.drawPlayingScreen(ctx, w, h, c);
       } else if (this.state === this.states.PAUSED) {
@@ -699,11 +800,61 @@
       ctx.font = "16px Georgia, serif";
       ctx.fillStyle = c.wheatBright;
       ctx.fillText(
-        "Click a Level (1-" + this.levels.length + ") or Press ENTER to Start",
+        "Click Level (1-" + this.levels.length + ") or ENTER to Start  •  H: How to Play  •  M: " +
+        (this.muted ? "Muted" : "Mute"),
         w * 0.5,
         h - 40
       );
 
+      ctx.restore();
+    }
+
+    drawHowToPlayScreen(ctx, w, h, c) {
+      const cardW = 580;
+      const cardH = 340;
+      const cardX = w * 0.5 - cardW * 0.5;
+      const cardY = h * 0.5 - cardH * 0.5;
+
+      ctx.save();
+      ctx.fillStyle = "rgba(18, 10, 4, 0.72)";
+      ctx.fillRect(0, 0, w, h);
+
+      ctx.fillStyle = "rgba(46, 30, 16, 0.96)";
+      ctx.fillRect(cardX, cardY, cardW, cardH);
+      ctx.strokeStyle = c.wheatGold;
+      ctx.lineWidth = 3;
+      ctx.strokeRect(cardX, cardY, cardW, cardH);
+
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+
+      ctx.font = "bold 40px Georgia, serif";
+      ctx.fillStyle = c.wheatBright;
+      ctx.fillText("HOW TO PLAY", w * 0.5, cardY + 52);
+
+      ctx.strokeStyle = "rgba(231, 184, 93, 0.55)";
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(cardX + 48, cardY + 86);
+      ctx.lineTo(cardX + cardW - 48, cardY + 86);
+      ctx.stroke();
+
+      const lines = [
+        "Mouse drag to aim and release (or arrows and Space)",
+        "P  —  Pause / Resume",
+        "R  —  Restart current level",
+        "M  —  Mute / Unmute audio"
+      ];
+
+      ctx.font = "19px Georgia, serif";
+      ctx.fillStyle = c.cream;
+      for (let i = 0; i < lines.length; i += 1) {
+        ctx.fillText(lines[i], w * 0.5, cardY + 132 + i * 38);
+      }
+
+      ctx.font = "bold 16px Georgia, serif";
+      ctx.fillStyle = c.wheatGold;
+      ctx.fillText("Press H, ESC, or ENTER to return", w * 0.5, cardY + cardH - 36);
       ctx.restore();
     }
 
@@ -926,7 +1077,11 @@
       );
       ctx.font = "13px Georgia, serif";
       ctx.fillStyle = "rgba(251, 240, 217, 0.85)";
-      ctx.fillText("P: Pause  |  R: Reset", w - 58, 56);
+      ctx.fillText(
+        "P: Pause  |  R: Reset  |  M: " + (this.muted ? "Muted" : "Mute"),
+        w - 58,
+        56
+      );
 
       const spaceDown = this.input.isDown("Space");
 

@@ -3,7 +3,7 @@
 A plain JavaScript 2D Canvas game (`960x600`) with zero external libraries.
 
 ## Current Phase
-- **Phase 18: Drawn Thread, Spinning Bobbins & Grain Dust Particles** — Added a live drawn thread connecting the launcher, wound bobbins, and active shuttle; animated spinning bobbins when wound; and grain dust burst particles (capped at 200 total particles).
+- **Phase 19: Web Audio Beeps & How to Play Screen** — Added synthesized Web Audio beeps (action, success, damage, win) unlocked on user gesture with `M` to mute, plus a `How to Play` screen (`H` from menu) listing controls.
 
 ## Project Structure
 - `index.html` — Entry page loading the canvas and scripts.
