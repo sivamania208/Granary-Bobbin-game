@@ -3,7 +3,7 @@
 A plain JavaScript 2D Canvas game (`960x600`) with zero external libraries.
 
 ## Current Phase
-- **Phase 9: Cycling Hoppers** — Added hoppers that cycle between `OPEN` and `CLOGGED`; a clogged hopper snags the shuttle and ends the shot.
+- **Phase 10: Complete HUD** — Displays Level (`X/5: Name`), Score, Time (`MM:SS`), Seam Progress bar (`X/Y`), Thread (`%`), Spools (`X/Y`), and the ordered Next Bobbins queue (`#1 → #2 → ...`).
 
 ## Project Structure
 - `index.html` — Entry page loading the canvas and scripts.

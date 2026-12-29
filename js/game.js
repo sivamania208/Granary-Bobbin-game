@@ -32,6 +32,8 @@
       this.spools = [];
       this.threadLeft = 0;
       this.seamProgress = 0;
+      this.score = 0;
+      this.levelTime = 0;
       this.walls = [];
       this.hoppers = [];
       this.shuttles = [];
@@ -111,6 +113,7 @@
       });
       this.threadLeft = this.spools.length;
       this.seamProgress = 0;
+      this.levelTime = 0;
 
       this.walls = level.walls || [];
       this.hoppers = (level.hoppers || []).map(function (hp) {
@@ -189,6 +192,7 @@
     }
 
     restart() {
+      this.score = 0;
       this.loadLevel(0);
       this.elapsed = 0;
       this.aimAngle = -0.68;
@@ -208,6 +212,7 @@
       }
 
       if (this.state === this.states.PLAYING) {
+        this.levelTime += dt;
         const axis = this.input.getArrowAxis();
         if (axis.y !== 0) {
           this.aimAngle = Math.max(-1.42, Math.min(-0.08, this.aimAngle + axis.y * 1.4 * dt));
@@ -263,6 +268,7 @@
                     bobbin.wound = true;
                     this.nextBobbinOrder += 1;
                     this.seamProgress += 1;
+                    this.score += 150 + shuttle.bounces * 25;
                   }
                   break;
                 }
@@ -569,31 +575,56 @@
         this.shuttles[i].draw(ctx, c);
       }
 
+      // Top HUD bar: Level, Score, Seam Progress, Thread, Spools, Time
       ctx.save();
-      ctx.fillStyle = "rgba(30, 18, 9, 0.55)";
-      ctx.fillRect(48, 22, w - 96, 46);
+      ctx.fillStyle = "rgba(30, 18, 9, 0.72)";
+      ctx.fillRect(42, 16, w - 84, 58);
       ctx.strokeStyle = c.wheatGold;
       ctx.lineWidth = 1.5;
-      ctx.strokeRect(48, 22, w - 96, 46);
+      ctx.strokeRect(42, 16, w - 84, 58);
 
-      ctx.font = "bold 18px Georgia, serif";
-      ctx.fillStyle = c.wheatBright;
+      const mins = Math.floor(this.levelTime / 60);
+      const secs = Math.floor(this.levelTime % 60);
+      const timeStr =
+        String(mins).padStart(2, "0") + ":" + String(secs).padStart(2, "0");
+
+      const totalSpools = this.spools.length || 1;
+      const threadPct = Math.round((this.threadLeft / totalSpools) * 100);
+
+      // Left block: Level & Score
       ctx.textAlign = "left";
       ctx.textBaseline = "middle";
+      ctx.font = "bold 16px Georgia, serif";
+      ctx.fillStyle = c.wheatBright;
       ctx.fillText(
-        "Level " + level.id + ": " + level.name,
-        66,
-        45
+        "Level " + level.id + "/" + this.levels.length + ": " + level.name,
+        58,
+        34
+      );
+      ctx.font = "14px Georgia, serif";
+      ctx.fillStyle = c.cream;
+      ctx.fillText(
+        "Score: " + this.score + "   |   Time: " + timeStr,
+        58,
+        56
       );
 
-      // Center seam progress bar in top HUD
+      // Center block: Seam progress bar
       const seamRatio =
         this.bobbins.length > 0 ? this.seamProgress / this.bobbins.length : 0;
-      const barW = 190;
+      const barW = 200;
       const barH = 14;
       const barX = w * 0.5 - barW * 0.5;
-      const barY = 38;
-      ctx.fillStyle = "rgba(18, 10, 4, 0.7)";
+      const barY = 44;
+      ctx.textAlign = "center";
+      ctx.font = "bold 12px Georgia, serif";
+      ctx.fillStyle = c.wheatBright;
+      ctx.fillText(
+        "SEAM PROGRESS  " + this.seamProgress + "/" + this.bobbins.length,
+        w * 0.5,
+        31
+      );
+      ctx.fillStyle = "rgba(18, 10, 4, 0.78)";
       ctx.fillRect(barX, barY, barW, barH);
       ctx.fillStyle = c.wheatGold;
       ctx.fillRect(barX, barY, barW * Math.min(1, seamRatio), barH);
@@ -601,23 +632,18 @@
       ctx.lineWidth = 1.2;
       ctx.strokeRect(barX, barY, barW, barH);
 
-      ctx.font = "11px Georgia, serif";
-      ctx.fillStyle = c.cream;
-      ctx.textAlign = "center";
-      ctx.fillText(
-        "SEAM " + this.seamProgress + "/" + this.bobbins.length,
-        w * 0.5,
-        30
-      );
-
+      // Right block: Thread & Spools + controls
       ctx.textAlign = "right";
-      ctx.font = "16px Georgia, serif";
-      ctx.fillStyle = this.threadLeft > 0 ? c.cream : "#f28b79";
+      ctx.font = "bold 15px Georgia, serif";
+      ctx.fillStyle = this.threadLeft > 0 ? c.wheatBright : "#f28b79";
       ctx.fillText(
-        "Spools: " + this.threadLeft + "/" + this.spools.length + "  |  P: Pause  |  R: Reset",
-        w - 66,
-        45
+        "Thread: " + threadPct + "%  |  Spools: " + this.threadLeft + "/" + this.spools.length,
+        w - 58,
+        34
       );
+      ctx.font = "13px Georgia, serif";
+      ctx.fillStyle = "rgba(251, 240, 217, 0.85)";
+      ctx.fillText("P: Pause  |  R: Reset", w - 58, 56);
 
       const spaceDown = this.input.isDown("Space");
 
@@ -638,20 +664,20 @@
         ctx.fill();
       }
 
-      // Compact bottom HUD readout keeping the center scene clear
+      // Compact bottom HUD readout: Next bobbins + aim info
       ctx.textAlign = "center";
       ctx.font = "15px Georgia, serif";
-      ctx.fillStyle = "rgba(251, 240, 217, 0.88)";
+      ctx.fillStyle = "rgba(251, 240, 217, 0.9)";
       const deg = Math.round((-this.aimAngle * 180) / Math.PI);
       const pwr = Math.round(this.aimPower * 100);
-      const woundCount = this.nextBobbinOrder - 1;
-      const totalBobbins = this.bobbins.length;
-      const nextLabel =
-        this.nextBobbinOrder <= totalBobbins ? "#" + this.nextBobbinOrder : "DONE";
+      const remainingOrder = this.bobbins
+        .filter(function (b) { return !b.wound; })
+        .map(function (b) { return "#" + b.order; });
+      const nextQueue = remainingOrder.length > 0 ? remainingOrder.join(" → ") : "DONE";
       ctx.fillText(
-        "Aim: " + deg + "°  Power: " + pwr +
-        "%  |  Bobbins: " + woundCount + "/" + totalBobbins +
-        " (Next: " + nextLabel + ")  |  Bounce first!" +
+        "Next Bobbins: " + nextQueue +
+        "  |  Aim: " + deg + "°  Power: " + pwr + "%" +
+        "  |  Bounce first!" +
         (spaceDown ? "  [SPACE]" : ""),
         w * 0.5,
         h - 32
