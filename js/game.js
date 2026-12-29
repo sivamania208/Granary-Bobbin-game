@@ -30,6 +30,8 @@
       this.bobbins = [];
       this.nextBobbinOrder = 1;
       this.spools = [];
+      this.threadLeft = 0;
+      this.seamProgress = 0;
       this.walls = [];
       this.shuttles = [];
       this.physicsAccumulator = 0;
@@ -73,6 +75,19 @@
     }
 
     launchShuttle(vx, vy) {
+      if (this.threadLeft <= 0) {
+        return;
+      }
+      this.threadLeft -= 1;
+
+      // Mark one remaining spool as empty
+      for (let i = this.spools.length - 1; i >= 0; i -= 1) {
+        if (!this.spools[i].used) {
+          this.spools[i].used = true;
+          break;
+        }
+      }
+
       const anchor = this.getLaunchAnchor();
       this.shuttles.push(new GB.ThreadShuttle(anchor.x, anchor.y, vx, vy));
     }
@@ -93,6 +108,8 @@
       this.spools = (level.spools || []).map(function (s) {
         return new GB.ThreadSpool(s.x, s.y, s.w, s.h, s.color);
       });
+      this.threadLeft = this.spools.length;
+      this.seamProgress = 0;
 
       this.walls = level.walls || [];
       this.shuttles = [];
@@ -225,6 +242,7 @@
                   if (hitDist <= shuttle.radius + bobbin.radius) {
                     bobbin.wound = true;
                     this.nextBobbinOrder += 1;
+                    this.seamProgress += 1;
                   }
                   break;
                 }
@@ -232,6 +250,13 @@
             }
           }
           this.physicsAccumulator -= fixedStep;
+        }
+
+        // WIN when seam is full; LOSE when spools are empty and no shuttles remain in flight
+        if (this.bobbins.length > 0 && this.seamProgress >= this.bobbins.length) {
+          this.setState(this.states.WIN);
+        } else if (this.threadLeft <= 0 && this.shuttles.length === 0) {
+          this.setState(this.states.LOSE);
         }
       }
     }
@@ -536,10 +561,38 @@
         45
       );
 
+      // Center seam progress bar in top HUD
+      const seamRatio =
+        this.bobbins.length > 0 ? this.seamProgress / this.bobbins.length : 0;
+      const barW = 190;
+      const barH = 14;
+      const barX = w * 0.5 - barW * 0.5;
+      const barY = 38;
+      ctx.fillStyle = "rgba(18, 10, 4, 0.7)";
+      ctx.fillRect(barX, barY, barW, barH);
+      ctx.fillStyle = c.wheatGold;
+      ctx.fillRect(barX, barY, barW * Math.min(1, seamRatio), barH);
+      ctx.strokeStyle = c.wheatBright;
+      ctx.lineWidth = 1.2;
+      ctx.strokeRect(barX, barY, barW, barH);
+
+      ctx.font = "11px Georgia, serif";
+      ctx.fillStyle = c.cream;
+      ctx.textAlign = "center";
+      ctx.fillText(
+        "SEAM " + this.seamProgress + "/" + this.bobbins.length,
+        w * 0.5,
+        30
+      );
+
       ctx.textAlign = "right";
       ctx.font = "16px Georgia, serif";
-      ctx.fillStyle = c.cream;
-      ctx.fillText("P: Pause  |  R: Reset  |  dt cap: " + this.config.DT_CAP.toFixed(3) + "s", w - 66, 45);
+      ctx.fillStyle = this.threadLeft > 0 ? c.cream : "#f28b79";
+      ctx.fillText(
+        "Spools: " + this.threadLeft + "/" + this.spools.length + "  |  P: Pause  |  R: Reset",
+        w - 66,
+        45
+      );
 
       const spaceDown = this.input.isDown("Space");
 

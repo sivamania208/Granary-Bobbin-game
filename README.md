@@ -3,7 +3,7 @@
 A plain JavaScript 2D Canvas game (`960x600`) with zero external libraries.
 
 ## Current Phase
-- **Phase 7: Ordered Bobbin Winding** — Bobbins show numbered order badges (`1`, `2`, `3`, ...), highlight the next target, and only wind when hit by a shuttle that has bounced off at least one angled wall segment.
+- **Phase 8: Thread Spools, Seam Progress, WIN & LOSE** — Each shot consumes one thread spool (visually emptied). Winding bobbins in order after a bounce grows the seam bar. Full seam sets `WIN`; empty spools with no active shuttles set `LOSE`.
 
 ## Project Structure
 - `index.html` — Entry page loading the canvas and scripts.

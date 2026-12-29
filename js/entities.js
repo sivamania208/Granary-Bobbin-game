@@ -130,6 +130,7 @@
       this.width = width || 46;
       this.height = height || 54;
       this.threadColor = threadColor || "#d96b38";
+      this.used = false;
     }
 
     draw(ctx, c) {
@@ -145,18 +146,23 @@
       ctx.ellipse(0, hh + 3, hw * 0.95, 6, 0, 0, Math.PI * 2);
       ctx.fill();
 
-      // Wound thread body
-      ctx.fillStyle = this.threadColor;
-      ctx.fillRect(-hw * 0.78, -hh + 8, hw * 1.56, this.height - 16);
+      // Wound thread body (or bare wooden core when used)
+      if (this.used) {
+        ctx.fillStyle = "rgba(62, 39, 21, 0.72)";
+        ctx.fillRect(-hw * 0.42, -hh + 8, hw * 0.84, this.height - 16);
+      } else {
+        ctx.fillStyle = this.threadColor;
+        ctx.fillRect(-hw * 0.78, -hh + 8, hw * 1.56, this.height - 16);
 
-      // Horizontal thread ribs
-      ctx.strokeStyle = "rgba(255, 245, 224, 0.35)";
-      ctx.lineWidth = 1.5;
-      for (let ty = -hh + 14; ty <= hh - 14; ty += 6) {
-        ctx.beginPath();
-        ctx.moveTo(-hw * 0.76, ty);
-        ctx.lineTo(hw * 0.76, ty);
-        ctx.stroke();
+        // Horizontal thread ribs
+        ctx.strokeStyle = "rgba(255, 245, 224, 0.35)";
+        ctx.lineWidth = 1.5;
+        for (let ty = -hh + 14; ty <= hh - 14; ty += 6) {
+          ctx.beginPath();
+          ctx.moveTo(-hw * 0.76, ty);
+          ctx.lineTo(hw * 0.76, ty);
+          ctx.stroke();
+        }
       }
 
       // Spindle hole top highlight
