@@ -11,8 +11,11 @@
       this.input = input;
       this.levels = levels;
 
-      this.state = "title";
+      this.states = this.config.STATES;
+      this.state = this.states.MENU;
+      this.currentLevelIndex = 0;
       this.elapsed = 0;
+      this.lastDt = 0;
       this.lastTime = 0;
       this.rafId = null;
 
@@ -24,6 +27,12 @@
       }
 
       this.tick = this.loop.bind(this);
+    }
+
+    setState(nextState) {
+      if (Object.values(this.states).includes(nextState)) {
+        this.state = nextState;
+      }
     }
 
     start() {
@@ -41,17 +50,44 @@
     }
 
     loop(now) {
-      const rawDt = (now - this.lastTime) / 1000;
-      const dt = Math.min(rawDt, 0.05);
+      const rawDt = Math.max(0, (now - this.lastTime) / 1000);
+      const dt = Math.min(rawDt, this.config.DT_CAP);
       this.lastTime = now;
+      this.lastDt = dt;
 
+      this.handleInput();
       this.update(dt);
       this.render();
 
       this.rafId = requestAnimationFrame(this.tick);
     }
 
+    handleInput() {
+      const enterPressed = this.input.consumePress("Enter");
+      const pausePressed = this.input.consumePress("KeyP");
+
+      if (this.state === this.states.MENU && enterPressed) {
+        this.setState(this.states.PLAYING);
+      } else if (
+        (this.state === this.states.WIN || this.state === this.states.LOSE) &&
+        enterPressed
+      ) {
+        this.currentLevelIndex = 0;
+        this.setState(this.states.PLAYING);
+      } else if (this.state === this.states.PLAYING && pausePressed) {
+        this.setState(this.states.PAUSED);
+      } else if (this.state === this.states.PAUSED && pausePressed) {
+        this.setState(this.states.PLAYING);
+      }
+
+      this.input.clearPressed();
+    }
+
     update(dt) {
+      if (this.state === this.states.PAUSED) {
+        return;
+      }
+
       this.elapsed += dt;
       for (let i = 0; i < this.motes.length; i += 1) {
         this.motes[i].update(dt);
@@ -89,9 +125,17 @@
         this.motes[i].draw(ctx, c.wheatBright);
       }
 
-      // Title screen emblem and text
-      if (this.state === "title") {
+      if (this.state === this.states.MENU) {
         this.drawTitleScreen(ctx, w, h, c);
+      } else if (this.state === this.states.PLAYING) {
+        this.drawPlayingScreen(ctx, w, h, c);
+      } else if (this.state === this.states.PAUSED) {
+        this.drawPlayingScreen(ctx, w, h, c);
+        this.drawOverlay(ctx, w, h, c, "PAUSED", "Press P to Resume");
+      } else if (this.state === this.states.WIN) {
+        this.drawOverlay(ctx, w, h, c, "YOU WIN", "Press ENTER to Play Again");
+      } else if (this.state === this.states.LOSE) {
+        this.drawOverlay(ctx, w, h, c, "GAME OVER", "Press ENTER to Retry");
       }
     }
 
@@ -194,15 +238,75 @@
       ctx.fillStyle = c.cream;
       ctx.fillText(this.config.SUBTITLE, w * 0.5, 405);
 
-      // Subtle footer info (title phase only)
-      ctx.font = "16px Georgia, serif";
-      ctx.fillStyle = "rgba(251, 240, 217, 0.78)";
+      // Subtle footer info
+      ctx.font = "18px Georgia, serif";
+      ctx.fillStyle = c.wheatBright;
       ctx.fillText(
-        "Title Screen  •  " + this.levels.length + " Levels Planned",
+        "Press ENTER to Start  •  " + this.levels.length + " Levels",
         w * 0.5,
         h - 40
       );
 
+      ctx.restore();
+    }
+
+    drawPlayingScreen(ctx, w, h, c) {
+      const level = this.levels[this.currentLevelIndex] || {
+        id: 1,
+        name: "Threshing Floor",
+        grainTarget: 5
+      };
+
+      ctx.save();
+      ctx.fillStyle = "rgba(30, 18, 9, 0.55)";
+      ctx.fillRect(48, 22, w - 96, 46);
+      ctx.strokeStyle = c.wheatGold;
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(48, 22, w - 96, 46);
+
+      ctx.font = "bold 18px Georgia, serif";
+      ctx.fillStyle = c.wheatBright;
+      ctx.textAlign = "left";
+      ctx.textBaseline = "middle";
+      ctx.fillText(
+        "Level " + level.id + ": " + level.name,
+        66,
+        45
+      );
+
+      ctx.textAlign = "right";
+      ctx.font = "16px Georgia, serif";
+      ctx.fillStyle = c.cream;
+      ctx.fillText("P: Pause  |  dt cap: " + this.config.DT_CAP.toFixed(3) + "s", w - 66, 45);
+
+      ctx.textAlign = "center";
+      ctx.font = "bold 28px Georgia, serif";
+      ctx.fillStyle = c.wheatBright;
+      ctx.fillText("PLAYING", w * 0.5, h * 0.5 - 12);
+
+      ctx.font = "18px Georgia, serif";
+      ctx.fillStyle = c.cream;
+      ctx.fillText("Press P to Pause", w * 0.5, h * 0.5 + 24);
+      ctx.restore();
+    }
+
+    drawOverlay(ctx, w, h, c, title, subtitle) {
+      ctx.save();
+      ctx.fillStyle = "rgba(18, 10, 4, 0.65)";
+      ctx.fillRect(0, 0, w, h);
+
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+
+      ctx.font = "bold 54px Georgia, serif";
+      ctx.fillStyle = c.shadow;
+      ctx.fillText(title, w * 0.5 + 3, h * 0.5 - 17);
+      ctx.fillStyle = c.wheatBright;
+      ctx.fillText(title, w * 0.5, h * 0.5 - 20);
+
+      ctx.font = "22px Georgia, serif";
+      ctx.fillStyle = c.cream;
+      ctx.fillText(subtitle, w * 0.5, h * 0.5 + 34);
       ctx.restore();
     }
   }

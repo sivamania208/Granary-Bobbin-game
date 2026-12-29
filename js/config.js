@@ -8,8 +8,16 @@
     SUBTITLE: "Weave the thread. Gather the grain.",
     CANVAS_WIDTH: 960,
     CANVAS_HEIGHT: 600,
+    DT_CAP: 0.033,
     TOTAL_LEVELS: 5,
-    PHASE: "title",
+    PHASE: "states",
+    STATES: {
+      MENU: "MENU",
+      PLAYING: "PLAYING",
+      PAUSED: "PAUSED",
+      WIN: "WIN",
+      LOSE: "LOSE"
+    },
     COLORS: {
       skyTop: "#2f2014",
       skyMid: "#5b3d22",
