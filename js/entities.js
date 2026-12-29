@@ -46,5 +46,190 @@
     }
   }
 
+  class Bobbin {
+    constructor(x, y, radius, threadColor) {
+      this.x = x;
+      this.y = y;
+      this.radius = radius || 14;
+      this.threadColor = threadColor || "#c94c38";
+    }
+
+    draw(ctx, c) {
+      const r = this.radius;
+      ctx.save();
+      ctx.translate(this.x, this.y);
+
+      // Soft drop shadow
+      ctx.fillStyle = "rgba(18, 10, 4, 0.42)";
+      ctx.beginPath();
+      ctx.ellipse(0, r * 0.78, r * 0.9, r * 0.28, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Thread coil
+      ctx.fillStyle = this.threadColor;
+      ctx.fillRect(-r * 0.62, -r * 0.56, r * 1.24, r * 1.12);
+
+      // Thread winding lines
+      ctx.strokeStyle = "rgba(255, 240, 215, 0.45)";
+      ctx.lineWidth = 1.4;
+      for (let i = -2; i <= 2; i += 1) {
+        const ly = i * (r * 0.2);
+        ctx.beginPath();
+        ctx.moveTo(-r * 0.6, ly);
+        ctx.lineTo(r * 0.6, ly);
+        ctx.stroke();
+      }
+
+      // Top and bottom flanges
+      ctx.fillStyle = c.wheatGold;
+      ctx.strokeStyle = c.woodDark;
+      ctx.lineWidth = 1.5;
+
+      ctx.fillRect(-r * 0.88, -r * 0.76, r * 1.76, r * 0.28);
+      ctx.strokeRect(-r * 0.88, -r * 0.76, r * 1.76, r * 0.28);
+
+      ctx.fillRect(-r * 0.88, r * 0.48, r * 1.76, r * 0.28);
+      ctx.strokeRect(-r * 0.88, r * 0.48, r * 1.76, r * 0.28);
+
+      ctx.restore();
+    }
+  }
+
+  class ThreadSpool {
+    constructor(x, y, width, height, threadColor) {
+      this.x = x;
+      this.y = y;
+      this.width = width || 46;
+      this.height = height || 54;
+      this.threadColor = threadColor || "#d96b38";
+    }
+
+    draw(ctx, c) {
+      const hw = this.width * 0.5;
+      const hh = this.height * 0.5;
+
+      ctx.save();
+      ctx.translate(this.x, this.y);
+
+      // Base shadow
+      ctx.fillStyle = "rgba(18, 10, 4, 0.45)";
+      ctx.beginPath();
+      ctx.ellipse(0, hh + 3, hw * 0.95, 6, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Wound thread body
+      ctx.fillStyle = this.threadColor;
+      ctx.fillRect(-hw * 0.78, -hh + 8, hw * 1.56, this.height - 16);
+
+      // Horizontal thread ribs
+      ctx.strokeStyle = "rgba(255, 245, 224, 0.35)";
+      ctx.lineWidth = 1.5;
+      for (let ty = -hh + 14; ty <= hh - 14; ty += 6) {
+        ctx.beginPath();
+        ctx.moveTo(-hw * 0.76, ty);
+        ctx.lineTo(hw * 0.76, ty);
+        ctx.stroke();
+      }
+
+      // Spindle hole top highlight
+      ctx.fillStyle = c.wheatGold;
+      ctx.strokeStyle = c.woodDark;
+      ctx.lineWidth = 2;
+
+      ctx.fillRect(-hw, -hh, this.width, 9);
+      ctx.strokeRect(-hw, -hh, this.width, 9);
+
+      ctx.fillRect(-hw, hh - 9, this.width, 9);
+      ctx.strokeRect(-hw, hh - 9, this.width, 9);
+
+      // Small loose thread tail
+      ctx.strokeStyle = c.wheatBright;
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.moveTo(hw * 0.78, 2);
+      ctx.quadraticCurveTo(hw + 12, -2, hw + 10, 14);
+      ctx.stroke();
+
+      ctx.restore();
+    }
+  }
+
+  class Launcher {
+    constructor(x, y) {
+      this.x = x;
+      this.y = y;
+    }
+
+    draw(ctx, c, loadedBobbin) {
+      ctx.save();
+      ctx.translate(this.x, this.y);
+
+      // Wooden plinth shadow
+      ctx.fillStyle = "rgba(18, 10, 4, 0.5)";
+      ctx.beginPath();
+      ctx.ellipse(0, 8, 40, 9, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Base block
+      ctx.fillStyle = c.woodDark;
+      ctx.fillRect(-32, -8, 64, 16);
+      ctx.strokeStyle = c.wheatGold;
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(-32, -8, 64, 16);
+
+      // Rear fork
+      ctx.fillStyle = c.woodLight;
+      ctx.beginPath();
+      ctx.moveTo(-16, -8);
+      ctx.lineTo(-26, -68);
+      ctx.lineTo(-14, -68);
+      ctx.lineTo(-6, -8);
+      ctx.closePath();
+      ctx.fill();
+      ctx.strokeStyle = c.woodDark;
+      ctx.stroke();
+
+      // Elastic band behind bobbin
+      ctx.strokeStyle = c.wheatBright;
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(-20, -62);
+      ctx.lineTo(0, -56);
+      ctx.lineTo(20, -62);
+      ctx.stroke();
+
+      // Front fork
+      ctx.fillStyle = c.woodLight;
+      ctx.beginPath();
+      ctx.moveTo(6, -8);
+      ctx.lineTo(14, -68);
+      ctx.lineTo(26, -68);
+      ctx.lineTo(16, -8);
+      ctx.closePath();
+      ctx.fill();
+      ctx.strokeStyle = c.woodDark;
+      ctx.stroke();
+
+      // Loaded bobbin preview
+      if (loadedBobbin) {
+        ctx.save();
+        ctx.translate(0, -56);
+        const oldX = loadedBobbin.x;
+        const oldY = loadedBobbin.y;
+        loadedBobbin.x = 0;
+        loadedBobbin.y = 0;
+        loadedBobbin.draw(ctx, c);
+        loadedBobbin.x = oldX;
+        loadedBobbin.y = oldY;
+        ctx.restore();
+      }
+
+      ctx.restore();
+    }
+  }
+
   GB.DustMote = DustMote;
+  GB.Bobbin = Bobbin;
+  GB.ThreadSpool = ThreadSpool;
+  GB.Launcher = Launcher;
 })();

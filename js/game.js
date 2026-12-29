@@ -26,7 +26,30 @@
         );
       }
 
+      this.launcher = null;
+      this.bobbins = [];
+      this.spools = [];
+      this.loadedBobbin = new GB.Bobbin(0, 0, 14, this.config.COLORS.threadRed);
+      this.loadLevel(this.currentLevelIndex);
+
       this.tick = this.loop.bind(this);
+    }
+
+    loadLevel(index) {
+      this.currentLevelIndex = Math.max(0, Math.min(index, this.levels.length - 1));
+      const level = this.levels[this.currentLevelIndex];
+
+      this.launcher = level.launcher
+        ? new GB.Launcher(level.launcher.x, level.launcher.y)
+        : new GB.Launcher(185, 518);
+
+      this.bobbins = (level.bobbins || []).map(function (b) {
+        return new GB.Bobbin(b.x, b.y, b.r, b.color);
+      });
+
+      this.spools = (level.spools || []).map(function (s) {
+        return new GB.ThreadSpool(s.x, s.y, s.w, s.h, s.color);
+      });
     }
 
     setState(nextState) {
@@ -86,7 +109,7 @@
     }
 
     restart() {
-      this.currentLevelIndex = 0;
+      this.loadLevel(0);
       this.elapsed = 0;
       this.input.reset();
       this.setState(this.states.PLAYING);
@@ -259,12 +282,106 @@
       ctx.restore();
     }
 
+    drawTerracedElevator(ctx, level, h, c) {
+      const terraces = level.terraces || [];
+      const floorY = h - 82;
+
+      // Background grain elevator tower silhouette
+      ctx.save();
+      ctx.fillStyle = "rgba(42, 26, 13, 0.55)";
+      ctx.fillRect(670, 120, 190, floorY - 120);
+      ctx.beginPath();
+      ctx.moveTo(650, 120);
+      ctx.lineTo(765, 62);
+      ctx.lineTo(880, 120);
+      ctx.closePath();
+      ctx.fill();
+
+      // Tower grain chute window
+      ctx.fillStyle = "rgba(231, 184, 93, 0.25)";
+      ctx.fillRect(740, 148, 50, 38);
+      ctx.strokeStyle = c.woodLight;
+      ctx.lineWidth = 2;
+      ctx.strokeRect(740, 148, 50, 38);
+
+      // Vertical elevator belt / pipe
+      ctx.fillStyle = "rgba(62, 39, 21, 0.78)";
+      ctx.fillRect(708, 120, 18, floorY - 120);
+      ctx.fillStyle = c.wheatGold;
+      for (let by = 140; by < floorY - 12; by += 36) {
+        ctx.fillRect(704, by, 26, 8);
+      }
+
+      // Draw each terrace deck with support struts and wheat mounds
+      for (let i = 0; i < terraces.length; i += 1) {
+        const t = terraces[i];
+
+        // Support posts down to the floor
+        ctx.fillStyle = c.woodDark;
+        ctx.fillRect(t.x + 14, t.y + t.h, 14, Math.max(0, floorY - (t.y + t.h)));
+        ctx.fillRect(t.x + t.w - 28, t.y + t.h, 14, Math.max(0, floorY - (t.y + t.h)));
+
+        // Cross brace
+        if (floorY - (t.y + t.h) > 40) {
+          ctx.strokeStyle = "rgba(62, 39, 21, 0.7)";
+          ctx.lineWidth = 4;
+          ctx.beginPath();
+          ctx.moveTo(t.x + 21, t.y + t.h + 8);
+          ctx.lineTo(t.x + t.w - 21, floorY - 8);
+          ctx.moveTo(t.x + t.w - 21, t.y + t.h + 8);
+          ctx.lineTo(t.x + 21, floorY - 8);
+          ctx.stroke();
+        }
+
+        // Golden grain mound on terrace
+        if (t.mound) {
+          ctx.fillStyle = "rgba(231, 184, 93, 0.42)";
+          ctx.beginPath();
+          ctx.moveTo(t.x + 18, t.y);
+          ctx.quadraticCurveTo(t.x + t.w * 0.5, t.y - 16, t.x + t.w - 18, t.y);
+          ctx.closePath();
+          ctx.fill();
+        }
+
+        // Terrace plank deck
+        ctx.fillStyle = c.woodLight;
+        ctx.fillRect(t.x, t.y, t.w, t.h);
+        ctx.strokeStyle = c.woodDark;
+        ctx.lineWidth = 2;
+        ctx.strokeRect(t.x, t.y, t.w, t.h);
+
+        // Top highlight edge
+        ctx.fillStyle = c.wheatGold;
+        ctx.fillRect(t.x + 1, t.y + 1, t.w - 2, 4);
+      }
+
+      ctx.restore();
+    }
+
     drawPlayingScreen(ctx, w, h, c) {
       const level = this.levels[this.currentLevelIndex] || {
         id: 1,
         name: "Threshing Floor",
         grainTarget: 5
       };
+
+      // Terraced grain elevator scenery
+      this.drawTerracedElevator(ctx, level, h, c);
+
+      // Thread spools on terraces
+      for (let i = 0; i < this.spools.length; i += 1) {
+        this.spools[i].draw(ctx, c);
+      }
+
+      // Bobbins on terraces
+      for (let i = 0; i < this.bobbins.length; i += 1) {
+        this.bobbins[i].draw(ctx, c);
+      }
+
+      // Launcher on lower terrace
+      if (this.launcher) {
+        this.launcher.draw(ctx, c, this.loadedBobbin);
+      }
 
       ctx.save();
       ctx.fillStyle = "rgba(30, 18, 9, 0.55)";
@@ -314,22 +431,15 @@
         ctx.fill();
       }
 
+      // Compact bottom HUD readout keeping the center scene clear
       ctx.textAlign = "center";
-      ctx.font = "bold 28px Georgia, serif";
-      ctx.fillStyle = c.wheatBright;
-      ctx.fillText("PLAYING", w * 0.5, h * 0.5 - 24);
-
-      ctx.font = "18px Georgia, serif";
-      ctx.fillStyle = c.cream;
+      ctx.font = "15px Georgia, serif";
+      ctx.fillStyle = "rgba(251, 240, 217, 0.88)";
       ctx.fillText(
-        "Arrows: (" + axis.x + ", " + axis.y + ")  |  Space: " + (spaceDown ? "ON" : "OFF"),
+        "Arrows: (" + axis.x + ", " + axis.y + ")  |  Space: " + (spaceDown ? "ON" : "OFF") +
+        "  |  Mouse: (" + Math.round(m.x) + ", " + Math.round(m.y) + ")  |  Drag: " + (m.dragging ? "YES" : "NO"),
         w * 0.5,
-        h * 0.5 + 14
-      );
-      ctx.fillText(
-        "Mouse: (" + Math.round(m.x) + ", " + Math.round(m.y) + ")  |  Drag: " + (m.dragging ? "YES" : "NO"),
-        w * 0.5,
-        h * 0.5 + 44
+        h - 32
       );
       ctx.restore();
     }

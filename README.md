@@ -3,7 +3,7 @@
 A plain JavaScript 2D Canvas game (`960x600`) with zero external libraries.
 
 ## Current Phase
-- **Phase 3: Input Handling** — Added mouse drag (with accurate canvas coordinate mapping when scaled), Arrow keys, `Space`, `P` (pause), `R` (reset), and full input reset on window `blur`.
+- **Phase 4: Scene Rendering** — Draws the terraced grain elevator (tower, chute, elevator belt, timber terraces, cross braces, wheat mounds), wooden launcher with loaded bobbin, bobbins, and thread spools.
 
 ## Project Structure
 - `index.html` — Entry page loading the canvas and scripts.
