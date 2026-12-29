@@ -228,6 +228,68 @@
     }
   }
 
+  function closestPointOnSegment(px, py, x1, y1, x2, y2) {
+    const sx = x2 - x1;
+    const sy = y2 - y1;
+    const lenSq = sx * sx + sy * sy;
+    if (lenSq === 0) {
+      return { x: x1, y: y1 };
+    }
+    const t = Math.max(0, Math.min(1, ((px - x1) * sx + (py - y1) * sy) / lenSq));
+    return { x: x1 + t * sx, y: y1 + t * sy };
+  }
+
+  function resolveWallReflection(shuttle, wall, bounce) {
+    const closest = closestPointOnSegment(
+      shuttle.x,
+      shuttle.y,
+      wall.x1,
+      wall.y1,
+      wall.x2,
+      wall.y2
+    );
+
+    let dx = shuttle.x - closest.x;
+    let dy = shuttle.y - closest.y;
+    let dist = Math.hypot(dx, dy);
+
+    if (dist >= shuttle.radius) {
+      return false;
+    }
+
+    if (dist < 0.0001) {
+      // Fallback to segment perpendicular normal if centered on the line
+      const segDx = wall.x2 - wall.x1;
+      const segDy = wall.y2 - wall.y1;
+      const segLen = Math.hypot(segDx, segDy) || 1;
+      dx = -segDy / segLen;
+      dy = segDx / segLen;
+      if (dx * shuttle.vx + dy * shuttle.vy > 0) {
+        dx = -dx;
+        dy = -dy;
+      }
+      dist = 1;
+    }
+
+    const nx = dx / dist;
+    const ny = dy / dist;
+
+    // Push shuttle outside the wall segment to prevent sticking or tunnelling
+    const overlap = shuttle.radius - dist + 0.5;
+    shuttle.x += nx * overlap;
+    shuttle.y += ny * overlap;
+
+    const dot = shuttle.vx * nx + shuttle.vy * ny;
+    if (dot < 0) {
+      shuttle.vx = (shuttle.vx - 2 * dot * nx) * bounce;
+      shuttle.vy = (shuttle.vy - 2 * dot * ny) * bounce;
+      shuttle.bounces += 1;
+      return true;
+    }
+
+    return false;
+  }
+
   class ThreadShuttle {
     constructor(x, y, vx, vy) {
       this.x = x;
@@ -236,11 +298,12 @@
       this.vy = vy;
       this.radius = 10;
       this.active = true;
+      this.bounces = 0;
       this.trail = [{ x: x, y: y }];
-      this.maxTrail = 18;
+      this.maxTrail = 24;
     }
 
-    update(dt, gravity, width, height) {
+    updateStep(dt, gravity, width, height, walls, bounce) {
       if (!this.active) {
         return;
       }
@@ -249,9 +312,18 @@
       this.x += this.vx * dt;
       this.y += this.vy * dt;
 
-      this.trail.push({ x: this.x, y: this.y });
-      if (this.trail.length > this.maxTrail) {
-        this.trail.shift();
+      if (walls && walls.length > 0) {
+        for (let i = 0; i < walls.length; i += 1) {
+          resolveWallReflection(this, walls[i], bounce);
+        }
+      }
+
+      const last = this.trail[this.trail.length - 1];
+      if (!last || Math.hypot(this.x - last.x, this.y - last.y) >= 8) {
+        this.trail.push({ x: this.x, y: this.y });
+        if (this.trail.length > this.maxTrail) {
+          this.trail.shift();
+        }
       }
 
       if (this.x < -60 || this.x > width + 60 || this.y > height - 78) {

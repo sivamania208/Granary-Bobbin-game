@@ -3,7 +3,7 @@
 A plain JavaScript 2D Canvas game (`960x600`) with zero external libraries.
 
 ## Current Phase
-- **Phase 5: Thread Shuttle Launch & Aim Preview** — Drag and release with the mouse, or aim with Arrows and press `Space`, to launch a `ThreadShuttle` with a short dotted ballistic aim preview.
+- **Phase 6: Fixed-Step Wall Reflection** — Reflects launched thread shuttles off angled brass-trimmed wall segments using a `1/240 s` fixed-timestep physics accumulator with no tunnelling.
 
 ## Project Structure
 - `index.html` — Entry page loading the canvas and scripts.

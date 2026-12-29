@@ -29,7 +29,9 @@
       this.launcher = null;
       this.bobbins = [];
       this.spools = [];
+      this.walls = [];
       this.shuttles = [];
+      this.physicsAccumulator = 0;
       this.aimAngle = -0.68;
       this.aimPower = 0.78;
       this.loadedBobbin = new GB.Bobbin(0, 0, 14, this.config.COLORS.threadRed);
@@ -90,7 +92,9 @@
         return new GB.ThreadSpool(s.x, s.y, s.w, s.h, s.color);
       });
 
+      this.walls = level.walls || [];
       this.shuttles = [];
+      this.physicsAccumulator = 0;
     }
 
     setState(nextState) {
@@ -189,17 +193,27 @@
           this.aimPower = Math.max(0.35, Math.min(1.0, this.aimPower + axis.x * 0.75 * dt));
         }
 
-        for (let i = this.shuttles.length - 1; i >= 0; i -= 1) {
-          const shuttle = this.shuttles[i];
-          shuttle.update(
-            dt,
-            this.config.GRAVITY,
-            this.config.CANVAS_WIDTH,
-            this.config.CANVAS_HEIGHT
-          );
-          if (!shuttle.active) {
-            this.shuttles.splice(i, 1);
+        // Fixed physics substep loop to prevent shuttle tunnelling
+        const fixedStep = this.config.FIXED_STEP;
+        const bounce = this.config.WALL_BOUNCE;
+        this.physicsAccumulator += dt;
+
+        while (this.physicsAccumulator >= fixedStep) {
+          for (let i = this.shuttles.length - 1; i >= 0; i -= 1) {
+            const shuttle = this.shuttles[i];
+            shuttle.updateStep(
+              fixedStep,
+              this.config.GRAVITY,
+              this.config.CANVAS_WIDTH,
+              this.config.CANVAS_HEIGHT,
+              this.walls,
+              bounce
+            );
+            if (!shuttle.active) {
+              this.shuttles.splice(i, 1);
+            }
           }
+          this.physicsAccumulator -= fixedStep;
         }
       }
     }
@@ -446,6 +460,9 @@
       // Terraced grain elevator scenery
       this.drawTerracedElevator(ctx, level, h, c);
 
+      // Angled deflector wall segments
+      this.drawWalls(ctx, this.walls, c);
+
       // Thread spools on terraces
       for (let i = 0; i < this.spools.length; i += 1) {
         this.spools[i].draw(ctx, c);
@@ -535,6 +552,52 @@
         w * 0.5,
         h - 32
       );
+      ctx.restore();
+    }
+
+    drawWalls(ctx, walls, c) {
+      if (!walls || walls.length === 0) {
+        return;
+      }
+
+      ctx.save();
+      ctx.lineCap = "round";
+
+      for (let i = 0; i < walls.length; i += 1) {
+        const w = walls[i];
+
+        // Drop shadow
+        ctx.strokeStyle = "rgba(18, 10, 4, 0.5)";
+        ctx.lineWidth = 14;
+        ctx.beginPath();
+        ctx.moveTo(w.x1, w.y1 + 4);
+        ctx.lineTo(w.x2, w.y2 + 4);
+        ctx.stroke();
+
+        // Dark wood body
+        ctx.strokeStyle = c.woodDark;
+        ctx.lineWidth = 12;
+        ctx.beginPath();
+        ctx.moveTo(w.x1, w.y1);
+        ctx.lineTo(w.x2, w.y2);
+        ctx.stroke();
+
+        // Brass/gold reflecting edge highlight
+        ctx.strokeStyle = c.wheatGold;
+        ctx.lineWidth = 5;
+        ctx.beginPath();
+        ctx.moveTo(w.x1, w.y1);
+        ctx.lineTo(w.x2, w.y2);
+        ctx.stroke();
+
+        // End bolts
+        ctx.fillStyle = c.wheatBright;
+        ctx.beginPath();
+        ctx.arc(w.x1, w.y1, 4, 0, Math.PI * 2);
+        ctx.arc(w.x2, w.y2, 4, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
       ctx.restore();
     }
 
