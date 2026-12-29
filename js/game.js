@@ -117,7 +117,16 @@
 
       this.walls = level.walls || [];
       this.hoppers = (level.hoppers || []).map(function (hp) {
-        return new GB.Hopper(hp.x, hp.y, hp.w, hp.h, hp.cyclePeriod, hp.phaseOffset, hp.idle);
+        return new GB.Hopper(
+          hp.x,
+          hp.y,
+          hp.w,
+          hp.h,
+          hp.cyclePeriod,
+          hp.phaseOffset,
+          hp.idle,
+          hp.rail
+        );
       });
       this.shuttles = [];
       this.physicsAccumulator = 0;
@@ -549,7 +558,10 @@
       // Angled deflector wall segments
       this.drawWalls(ctx, this.walls, c);
 
-      // Cycling open/clogged hoppers
+      // Cycling open/clogged hoppers (rails drawn behind hoppers)
+      for (let i = 0; i < this.hoppers.length; i += 1) {
+        this.hoppers[i].drawRail(ctx, c);
+      }
       for (let i = 0; i < this.hoppers.length; i += 1) {
         this.hoppers[i].draw(ctx, c);
       }

@@ -3,7 +3,7 @@
 A plain JavaScript 2D Canvas game (`960x600`) with zero external libraries.
 
 ## Current Phase
-- **Phase 13: Level 2 Layout & Time Limit** — Level 2 now features 4 ordered bobbins, 2 cycling `OPEN`/`CLOGGED` hoppers, 3 angled bumpers, 6 spools, and a `100s` countdown timer.
+- **Phase 14: Level 3 Moving Hoppers on Rails** — Level 3 (`Spool Rafters`) now features 5 ordered bobbins, 2 cycling hoppers sliding along visible brass-and-iron rails, 3 angled bumpers, 7 spools, and a hint.
 
 ## Project Structure
 - `index.html` — Entry page loading the canvas and scripts.

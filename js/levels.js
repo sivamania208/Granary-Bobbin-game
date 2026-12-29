@@ -89,14 +89,51 @@
         { x: 360, y: 410, w: 240, h: 22, mound: true },
         { x: 640, y: 300, w: 260, h: 22, mound: true }
       ],
-      bobbins: [{ x: 110, y: 506, r: 12, color: "#c94c38" }],
-      spools: [{ x: 760, y: 273, w: 48, h: 56, color: "#d9923b" }],
+      bobbins: [
+        { x: 405, y: 397, r: 12, color: "#c94c38" },
+        { x: 480, y: 397, r: 12, color: "#d67d3e" },
+        { x: 555, y: 397, r: 12, color: "#4d8a7b" },
+        { x: 700, y: 287, r: 12, color: "#8c4a62" },
+        { x: 820, y: 287, r: 12, color: "#c96f3a" }
+      ],
+      spools: [
+        { x: 65, y: 491, w: 32, h: 44, color: "#b84339" },
+        { x: 100, y: 491, w: 32, h: 44, color: "#d9923b" },
+        { x: 135, y: 491, w: 32, h: 44, color: "#447a6c" },
+        { x: 245, y: 491, w: 32, h: 44, color: "#8c4a62" },
+        { x: 280, y: 491, w: 32, h: 44, color: "#c96f3a" },
+        { x: 760, y: 273, w: 32, h: 44, color: "#5e7a4f" },
+        { x: 872, y: 273, w: 32, h: 44, color: "#d9923b" }
+      ],
       walls: [
-        { x1: 360, y1: 210, x2: 520, y2: 150 },
+        { x1: 350, y1: 185, x2: 500, y2: 135 },
+        { x1: 615, y1: 175, x2: 740, y2: 220 },
         { x1: 870, y1: 130, x2: 905, y2: 280 }
       ],
       hoppers: [
-        { x: 500, y: 295, w: 62, h: 46, cyclePeriod: 3.6, phaseOffset: 1.2 }
+        {
+          x: 460,
+          y: 285,
+          w: 60,
+          h: 44,
+          cyclePeriod: 3.6,
+          phaseOffset: 0.0,
+          idle: false,
+          rail: { x1: 380, y1: 285, x2: 560, y2: 285, speed: 1.4 }
+        },
+        {
+          x: 700,
+          y: 225,
+          w: 60,
+          h: 44,
+          cyclePeriod: 4.0,
+          phaseOffset: 1.6,
+          idle: false,
+          rail: { x1: 635, y1: 245, x2: 810, y2: 205, speed: 1.2 }
+        }
+      ],
+      hints: [
+        "5 ordered bobbins! Time your shots past the hoppers moving on rails."
       ]
     },
     {

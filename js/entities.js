@@ -411,7 +411,7 @@
   }
 
   class Hopper {
-    constructor(x, y, width, height, cyclePeriod, phaseOffset, idle) {
+    constructor(x, y, width, height, cyclePeriod, phaseOffset, idle, rail) {
       this.x = x;
       this.y = y;
       this.width = width || 62;
@@ -419,11 +419,21 @@
       this.cyclePeriod = cyclePeriod || 4.0;
       this.timer = phaseOffset || 0;
       this.idle = Boolean(idle);
+      this.rail = rail || null;
+      this.railTime = phaseOffset || 0;
       this.clogged = false;
       this.update(0);
     }
 
     update(dt) {
+      if (this.rail) {
+        this.railTime += dt;
+        const speed = this.rail.speed || 1.2;
+        const t = 0.5 + 0.5 * Math.sin(this.railTime * speed);
+        this.x = this.rail.x1 + (this.rail.x2 - this.rail.x1) * t;
+        this.y = this.rail.y1 + (this.rail.y2 - this.rail.y1) * t;
+      }
+
       if (this.idle) {
         this.clogged = false;
         return;
@@ -431,6 +441,56 @@
       this.timer += dt;
       const t = ((this.timer % this.cyclePeriod) + this.cyclePeriod) % this.cyclePeriod;
       this.clogged = t >= this.cyclePeriod * 0.5;
+    }
+
+    drawRail(ctx, c) {
+      if (!this.rail) {
+        return;
+      }
+      const r = this.rail;
+      ctx.save();
+      ctx.lineCap = "round";
+
+      // Rail shadow
+      ctx.strokeStyle = "rgba(18, 10, 4, 0.45)";
+      ctx.lineWidth = 8;
+      ctx.beginPath();
+      ctx.moveTo(r.x1, r.y1 + 3);
+      ctx.lineTo(r.x2, r.y2 + 3);
+      ctx.stroke();
+
+      // Iron rail bar
+      ctx.strokeStyle = c.woodDark;
+      ctx.lineWidth = 7;
+      ctx.beginPath();
+      ctx.moveTo(r.x1, r.y1);
+      ctx.lineTo(r.x2, r.y2);
+      ctx.stroke();
+
+      // Brass track highlight
+      ctx.strokeStyle = c.wheatGold;
+      ctx.lineWidth = 2.5;
+      ctx.setLineDash([8, 6]);
+      ctx.beginPath();
+      ctx.moveTo(r.x1, r.y1);
+      ctx.lineTo(r.x2, r.y2);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // End brackets
+      ctx.fillStyle = c.wheatBright;
+      ctx.strokeStyle = c.woodDark;
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.arc(r.x1, r.y1, 5.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(r.x2, r.y2, 5.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.restore();
     }
 
     containsCircle(cx, cy, r) {
