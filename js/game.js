@@ -34,6 +34,9 @@
       this.seamProgress = 0;
       this.score = 0;
       this.levelTime = 0;
+      this.progress = this.loadProgress();
+      this.selectedLevelIndex = 0;
+      this.levelButtons = [];
       this.walls = [];
       this.wind = { x: 0, y: 0 };
       this.hoppers = [];
@@ -149,6 +152,59 @@
       this.physicsAccumulator = 0;
     }
 
+    loadProgress() {
+      const fallback = { unlockedLevel: 1, bestScores: {} };
+      try {
+        const raw = window.localStorage.getItem(this.config.STORAGE_KEY);
+        if (!raw) {
+          return fallback;
+        }
+        const parsed = JSON.parse(raw);
+        if (!parsed || typeof parsed !== "object") {
+          return fallback;
+        }
+        const unlocked = Math.max(
+          1,
+          Math.min(this.levels.length, Number(parsed.unlockedLevel) || 1)
+        );
+        const bestScores =
+          parsed.bestScores && typeof parsed.bestScores === "object"
+            ? parsed.bestScores
+            : {};
+        return { unlockedLevel: unlocked, bestScores: bestScores };
+      } catch (err) {
+        return fallback;
+      }
+    }
+
+    saveProgress() {
+      try {
+        window.localStorage.setItem(
+          this.config.STORAGE_KEY,
+          JSON.stringify(this.progress)
+        );
+      } catch (err) {
+        // Ignore storage errors (private mode / quota / blocked)
+      }
+    }
+
+    recordWinProgress() {
+      const level = this.levels[this.currentLevelIndex];
+      if (!level) {
+        return;
+      }
+      const key = String(level.id);
+      const prevBest = Number(this.progress.bestScores[key]) || 0;
+      if (this.score > prevBest) {
+        this.progress.bestScores[key] = this.score;
+      }
+      const nextUnlock = Math.min(this.levels.length, level.id + 1);
+      if (nextUnlock > this.progress.unlockedLevel) {
+        this.progress.unlockedLevel = nextUnlock;
+      }
+      this.saveProgress();
+    }
+
     setState(nextState) {
       if (Object.values(this.states).includes(nextState)) {
         this.state = nextState;
@@ -189,13 +245,59 @@
       const spacePressed = this.input.consumePress("Space");
       const releasedDrag = this.input.consumeMouseRelease();
 
-      if (this.state === this.states.MENU && enterPressed) {
-        this.setState(this.states.PLAYING);
+      if (this.state === this.states.MENU) {
+        // Keyboard 1-5 selects and starts an unlocked level
+        for (let i = 0; i < this.levels.length; i += 1) {
+          if (this.input.consumePress("Digit" + (i + 1)) && i < this.progress.unlockedLevel) {
+            this.selectedLevelIndex = i;
+            this.score = 0;
+            this.loadLevel(i);
+            this.setState(this.states.PLAYING);
+            this.input.clearPressed();
+            return;
+          }
+        }
+        // Mouse click on a level select card
+        if (releasedDrag && Math.hypot(releasedDrag.dx, releasedDrag.dy) < 12) {
+          const px = releasedDrag.endX;
+          const py = releasedDrag.endY;
+          for (let i = 0; i < this.levelButtons.length; i += 1) {
+            const btn = this.levelButtons[i];
+            if (
+              px >= btn.x &&
+              px <= btn.x + btn.w &&
+              py >= btn.y &&
+              py <= btn.y + btn.h &&
+              btn.unlocked
+            ) {
+              this.selectedLevelIndex = btn.index;
+              this.score = 0;
+              this.loadLevel(btn.index);
+              this.setState(this.states.PLAYING);
+              this.input.clearPressed();
+              return;
+            }
+          }
+        }
+        if (enterPressed) {
+          this.score = 0;
+          this.loadLevel(this.selectedLevelIndex);
+          this.setState(this.states.PLAYING);
+        }
       } else if (
-        (this.state === this.states.WIN || this.state === this.states.LOSE) &&
+        this.state === this.states.WIN &&
         enterPressed
       ) {
-        this.restart();
+        const nextIdx = Math.min(this.levels.length - 1, this.currentLevelIndex + 1);
+        this.selectedLevelIndex = nextIdx;
+        this.score = 0;
+        this.loadLevel(nextIdx);
+        this.setState(this.states.PLAYING);
+      } else if (
+        this.state === this.states.LOSE &&
+        enterPressed
+      ) {
+        this.resetLevel();
       } else if (this.state === this.states.PLAYING && pausePressed) {
         this.setState(this.states.PAUSED);
       } else if (this.state === this.states.PAUSED && pausePressed) {
@@ -338,6 +440,7 @@
 
         // WIN when seam is full; LOSE when spools are empty and no shuttles remain in flight
         if (this.bobbins.length > 0 && this.seamProgress >= this.bobbins.length) {
+          this.recordWinProgress();
           this.setState(this.states.WIN);
         } else if (this.threadLeft <= 0 && this.shuttles.length === 0) {
           this.setState(this.states.LOSE);
@@ -491,11 +594,69 @@
       ctx.fillStyle = c.cream;
       ctx.fillText(this.config.SUBTITLE, w * 0.5, 405);
 
+      // Level select row (unlock order + best scores from localStorage)
+      const count = this.levels.length;
+      const btnW = 126;
+      const btnH = 66;
+      const gap = 16;
+      const totalW = count * btnW + (count - 1) * gap;
+      const startX = w * 0.5 - totalW * 0.5;
+      const btnY = 448;
+      this.levelButtons = [];
+
+      for (let i = 0; i < count; i += 1) {
+        const lvl = this.levels[i];
+        const unlocked = lvl.id <= this.progress.unlockedLevel;
+        const selected = i === this.selectedLevelIndex;
+        const best = Number(this.progress.bestScores[String(lvl.id)]) || 0;
+        const bx = startX + i * (btnW + gap);
+
+        this.levelButtons.push({
+          index: i,
+          x: bx,
+          y: btnY,
+          w: btnW,
+          h: btnH,
+          unlocked: unlocked
+        });
+
+        ctx.fillStyle = unlocked
+          ? selected
+            ? "rgba(111, 73, 41, 0.95)"
+            : "rgba(46, 30, 16, 0.9)"
+          : "rgba(28, 18, 10, 0.72)";
+        ctx.fillRect(bx, btnY, btnW, btnH);
+
+        ctx.strokeStyle = unlocked
+          ? selected
+            ? c.wheatBright
+            : c.wheatGold
+          : "rgba(140, 110, 80, 0.45)";
+        ctx.lineWidth = selected ? 2.5 : 1.5;
+        ctx.strokeRect(bx, btnY, btnW, btnH);
+
+        ctx.font = "bold 16px Georgia, serif";
+        ctx.fillStyle = unlocked ? c.wheatBright : "rgba(210, 190, 165, 0.45)";
+        ctx.fillText(
+          unlocked ? "Level " + lvl.id : "Locked " + lvl.id,
+          bx + btnW * 0.5,
+          btnY + 24
+        );
+
+        ctx.font = "12px Georgia, serif";
+        ctx.fillStyle = unlocked ? c.cream : "rgba(210, 190, 165, 0.35)";
+        ctx.fillText(
+          unlocked ? "Best: " + best : "Clear #" + (lvl.id - 1),
+          bx + btnW * 0.5,
+          btnY + 46
+        );
+      }
+
       // Subtle footer info
-      ctx.font = "18px Georgia, serif";
+      ctx.font = "16px Georgia, serif";
       ctx.fillStyle = c.wheatBright;
       ctx.fillText(
-        "Press ENTER to Start  •  " + this.levels.length + " Levels",
+        "Click a Level (1-" + this.levels.length + ") or Press ENTER to Start",
         w * 0.5,
         h - 40
       );

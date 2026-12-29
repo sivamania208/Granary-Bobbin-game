@@ -3,7 +3,7 @@
 A plain JavaScript 2D Canvas game (`960x600`) with zero external libraries.
 
 ## Current Phase
-- **Phase 16: Level 5 Grand Loom** — Level 5 brings together 6 ordered bobbins, 2 cycling hoppers on visible rails, 2 rotating bumpers (+ static backboard), gentle wind, and 8 limited spools.
+- **Phase 17: Level Select, Unlock Order & Best Scores** — Added a clickable/keyboard (`1`–`5`) level select row on the title screen with unlock progression and per-level best scores saved safely to `localStorage` inside `try/catch`.
 
 ## Project Structure
 - `index.html` — Entry page loading the canvas and scripts.
