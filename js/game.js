@@ -25,6 +25,7 @@
           new GB.DustMote(this.config.CANVAS_WIDTH, this.config.CANVAS_HEIGHT)
         );
       }
+      this.particles = [];
 
       this.launcher = null;
       this.bobbins = [];
@@ -41,6 +42,7 @@
       this.wind = { x: 0, y: 0 };
       this.hoppers = [];
       this.shuttles = [];
+      this.particles = [];
       this.physicsAccumulator = 0;
       this.aimAngle = -0.68;
       this.aimPower = 0.78;
@@ -97,6 +99,30 @@
 
       const anchor = this.getLaunchAnchor();
       this.shuttles.push(new GB.ThreadShuttle(anchor.x, anchor.y, vx, vy));
+      this.spawnDustBurst(anchor.x, anchor.y, 10, this.config.COLORS.wheatBright);
+    }
+
+    spawnDustBurst(x, y, count, color) {
+      const maxTotal = this.config.MAX_PARTICLES || 200;
+      const room = Math.max(0, maxTotal - this.motes.length - this.particles.length);
+      const n = Math.min(count, room);
+      for (let i = 0; i < n; i += 1) {
+        const angle = Math.random() * Math.PI * 2;
+        const speed = 35 + Math.random() * 115;
+        const radius = 1.6 + Math.random() * 2.8;
+        const life = 0.4 + Math.random() * 0.45;
+        this.particles.push(
+          new GB.GrainParticle(
+            x,
+            y,
+            Math.cos(angle) * speed,
+            Math.sin(angle) * speed - 25,
+            radius,
+            life,
+            color || this.config.COLORS.wheatGold
+          )
+        );
+      }
     }
 
     loadLevel(index) {
@@ -149,6 +175,7 @@
         );
       });
       this.shuttles = [];
+      this.particles = [];
       this.physicsAccumulator = 0;
     }
 
@@ -347,8 +374,17 @@
       for (let i = 0; i < this.motes.length; i += 1) {
         this.motes[i].update(dt);
       }
+      for (let i = this.particles.length - 1; i >= 0; i -= 1) {
+        this.particles[i].update(dt);
+        if (this.particles[i].life <= 0) {
+          this.particles.splice(i, 1);
+        }
+      }
 
       if (this.state === this.states.PLAYING) {
+        for (let bIdx = 0; bIdx < this.bobbins.length; bIdx += 1) {
+          this.bobbins[bIdx].update(dt);
+        }
         this.levelTime += dt;
         const currentLevel = this.levels[this.currentLevelIndex];
         if (currentLevel && currentLevel.timeLimit && this.levelTime >= currentLevel.timeLimit) {
@@ -391,6 +427,7 @@
         while (this.physicsAccumulator >= fixedStep) {
           for (let i = this.shuttles.length - 1; i >= 0; i -= 1) {
             const shuttle = this.shuttles[i];
+            const prevBounces = shuttle.bounces;
             shuttle.updateStep(
               fixedStep,
               this.config.GRAVITY,
@@ -401,12 +438,16 @@
               this.wind.x,
               this.wind.y
             );
+            if (shuttle.bounces > prevBounces) {
+              this.spawnDustBurst(shuttle.x, shuttle.y, 8, this.config.COLORS.wheatGold);
+            }
 
             // A clogged hopper snags the shuttle and ends the shot
             if (shuttle.active) {
               for (let hIdx = 0; hIdx < this.hoppers.length; hIdx += 1) {
                 const hopper = this.hoppers[hIdx];
                 if (hopper.clogged && hopper.containsCircle(shuttle.x, shuttle.y, shuttle.radius)) {
+                  this.spawnDustBurst(shuttle.x, shuttle.y, 12, this.config.COLORS.threadRed);
                   shuttle.active = false;
                   break;
                 }
@@ -426,6 +467,8 @@
                   const hitDist = Math.hypot(shuttle.x - bobbin.x, shuttle.y - bobbin.y);
                   if (hitDist <= shuttle.radius + bobbin.radius) {
                     bobbin.wound = true;
+                    bobbin.triggerSpin();
+                    this.spawnDustBurst(bobbin.x, bobbin.y, 14, this.config.COLORS.wheatBright);
                     this.nextBobbinOrder += 1;
                     this.seamProgress += 1;
                     this.score += 150 + shuttle.bounces * 25;
@@ -771,11 +814,19 @@
         this.spools[i].draw(ctx, c);
       }
 
+      // Drawn thread connecting wound bobbins in order (and active shuttle)
+      this.drawDrawnThread(ctx, c);
+
       // Bobbins on terraces (showing required order and highlighting next)
       for (let i = 0; i < this.bobbins.length; i += 1) {
         const bobbin = this.bobbins[i];
         const isNext = !bobbin.wound && bobbin.order === this.nextBobbinOrder;
         bobbin.draw(ctx, c, isNext);
+      }
+
+      // Grain dust burst particles (total capped at MAX_PARTICLES = 200)
+      for (let i = 0; i < this.particles.length; i += 1) {
+        this.particles[i].draw(ctx);
       }
 
       // Launcher on lower terrace
@@ -969,6 +1020,48 @@
         ctx.arc(w.x2, w.y2, 4, 0, Math.PI * 2);
         ctx.fill();
       }
+
+      ctx.restore();
+    }
+
+    drawDrawnThread(ctx, c) {
+      const anchor = this.getLaunchAnchor();
+      const woundBobbins = this.bobbins.filter(function (b) { return b.wound; });
+      if (woundBobbins.length === 0 && this.shuttles.length === 0) {
+        return;
+      }
+
+      ctx.save();
+      ctx.lineCap = "round";
+      ctx.lineJoin = "round";
+
+      // Soft shadow beneath thread
+      ctx.strokeStyle = "rgba(18, 10, 4, 0.45)";
+      ctx.lineWidth = 4.5;
+      ctx.beginPath();
+      ctx.moveTo(anchor.x, anchor.y + 2);
+      for (let i = 0; i < woundBobbins.length; i += 1) {
+        ctx.lineTo(woundBobbins[i].x, woundBobbins[i].y + 2);
+      }
+      if (this.shuttles.length > 0) {
+        const s = this.shuttles[this.shuttles.length - 1];
+        ctx.lineTo(s.x, s.y + 2);
+      }
+      ctx.stroke();
+
+      // Golden woven thread line
+      ctx.strokeStyle = c.wheatBright;
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.moveTo(anchor.x, anchor.y);
+      for (let i = 0; i < woundBobbins.length; i += 1) {
+        ctx.lineTo(woundBobbins[i].x, woundBobbins[i].y);
+      }
+      if (this.shuttles.length > 0) {
+        const s = this.shuttles[this.shuttles.length - 1];
+        ctx.lineTo(s.x, s.y);
+      }
+      ctx.stroke();
 
       ctx.restore();
     }

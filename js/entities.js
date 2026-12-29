@@ -54,6 +54,20 @@
       this.threadColor = threadColor || "#c94c38";
       this.order = order || 1;
       this.wound = false;
+      this.spinAngle = 0;
+      this.spinSpeed = 0;
+    }
+
+    triggerSpin() {
+      this.spinSpeed = 14;
+    }
+
+    update(dt) {
+      if (this.wound) {
+        this.spinAngle += this.spinSpeed * dt;
+        // Ease down to a gentle continuous spin once wound
+        this.spinSpeed = Math.max(2.6, this.spinSpeed * Math.pow(0.25, dt));
+      }
     }
 
     draw(ctx, c, isNext) {
@@ -82,11 +96,12 @@
       ctx.fillStyle = this.wound ? c.wheatGold : this.threadColor;
       ctx.fillRect(-r * 0.62, -r * 0.56, r * 1.24, r * 1.12);
 
-      // Thread winding lines
+      // Animated thread winding lines showing bobbin spin
       ctx.strokeStyle = this.wound ? c.cream : "rgba(255, 240, 215, 0.45)";
       ctx.lineWidth = 1.4;
+      const spinOffset = this.wound ? ((this.spinAngle * 2.5) % (r * 0.2)) : 0;
       for (let i = -2; i <= 2; i += 1) {
-        const ly = i * (r * 0.2);
+        const ly = i * (r * 0.2) + spinOffset * 0.45;
         ctx.beginPath();
         ctx.moveTo(-r * 0.6, ly);
         ctx.lineTo(r * 0.6, ly);
@@ -588,7 +603,41 @@
     }
   }
 
+  class GrainParticle {
+    constructor(x, y, vx, vy, radius, maxLife, color) {
+      this.x = x;
+      this.y = y;
+      this.vx = vx;
+      this.vy = vy;
+      this.radius = radius || 2.5;
+      this.life = maxLife || 0.65;
+      this.maxLife = this.life;
+      this.color = color || "#f8dc94";
+    }
+
+    update(dt) {
+      this.vy += 90 * dt;
+      this.x += this.vx * dt;
+      this.y += this.vy * dt;
+      this.life -= dt;
+    }
+
+    draw(ctx) {
+      if (this.life <= 0) {
+        return;
+      }
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, this.life / this.maxLife);
+      ctx.fillStyle = this.color;
+      ctx.beginPath();
+      ctx.arc(this.x, this.y, this.radius, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+  }
+
   GB.DustMote = DustMote;
+  GB.GrainParticle = GrainParticle;
   GB.Bobbin = Bobbin;
   GB.ThreadSpool = ThreadSpool;
   GB.Launcher = Launcher;

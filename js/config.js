@@ -39,6 +39,7 @@
       cream: "#fbf0d9",
       shadow: "rgba(18, 10, 4, 0.55)"
     },
-    DUST_COUNT: 36
+    DUST_COUNT: 36,
+    MAX_PARTICLES: 200
   };
 })();
