@@ -3,7 +3,7 @@
 A plain JavaScript 2D Canvas game (`960x600`) with zero external libraries.
 
 ## Current Phase
-- **Phase 10: Complete HUD** — Displays Level (`X/5: Name`), Score, Time (`MM:SS`), Seam Progress bar (`X/Y`), Thread (`%`), Spools (`X/Y`), and the ordered Next Bobbins queue (`#1 → #2 → ...`).
+- **Phase 11: Overlays & Level Reset** — Framed overlays for `PAUSED`, `WIN`, and `LOSE` with level stats and key hints. Pressing `R` resets thread, spools, bobbins, hoppers, seam progress, shuttles, and the timer.
 
 ## Project Structure
 - `index.html` — Entry page loading the canvas and scripts.

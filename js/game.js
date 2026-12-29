@@ -175,7 +175,7 @@
       } else if (this.state === this.states.PAUSED && pausePressed) {
         this.setState(this.states.PLAYING);
       } else if (resetPressed && this.state !== this.states.MENU) {
-        this.restart();
+        this.resetLevel();
       } else if (this.state === this.states.PLAYING) {
         if (releasedDrag) {
           const vel = this.getDragLaunchVelocity(releasedDrag);
@@ -189,6 +189,15 @@
       }
 
       this.input.clearPressed();
+    }
+
+    resetLevel() {
+      // Resets thread, spools, bobbins, hoppers, seam, shuttles, and timer for the current level
+      this.loadLevel(this.currentLevelIndex);
+      this.aimAngle = -0.68;
+      this.aimPower = 0.78;
+      this.input.reset();
+      this.setState(this.states.PLAYING);
     }
 
     restart() {
@@ -324,11 +333,13 @@
         this.drawPlayingScreen(ctx, w, h, c);
       } else if (this.state === this.states.PAUSED) {
         this.drawPlayingScreen(ctx, w, h, c);
-        this.drawOverlay(ctx, w, h, c, "PAUSED", "Press P to Resume");
+        this.drawOverlay(ctx, w, h, c, "PAUSED", "P: Resume  |  R: Reset Level");
       } else if (this.state === this.states.WIN) {
-        this.drawOverlay(ctx, w, h, c, "YOU WIN", "Press ENTER to Play Again");
+        this.drawPlayingScreen(ctx, w, h, c);
+        this.drawOverlay(ctx, w, h, c, "YOU WIN", "ENTER: Play Again  |  R: Reset Level");
       } else if (this.state === this.states.LOSE) {
-        this.drawOverlay(ctx, w, h, c, "GAME OVER", "Press ENTER to Retry");
+        this.drawPlayingScreen(ctx, w, h, c);
+        this.drawOverlay(ctx, w, h, c, "GAME OVER", "ENTER: Retry  |  R: Reset Level");
       }
     }
 
@@ -755,22 +766,65 @@
     }
 
     drawOverlay(ctx, w, h, c, title, subtitle) {
+      const level = this.levels[this.currentLevelIndex] || { id: 1, name: "Level 1" };
+      const mins = Math.floor(this.levelTime / 60);
+      const secs = Math.floor(this.levelTime % 60);
+      const timeStr =
+        String(mins).padStart(2, "0") + ":" + String(secs).padStart(2, "0");
+
+      const cardW = 460;
+      const cardH = 220;
+      const cardX = w * 0.5 - cardW * 0.5;
+      const cardY = h * 0.5 - cardH * 0.5;
+
       ctx.save();
-      ctx.fillStyle = "rgba(18, 10, 4, 0.65)";
+      ctx.fillStyle = "rgba(18, 10, 4, 0.7)";
       ctx.fillRect(0, 0, w, h);
+
+      // Framed wooden overlay card
+      ctx.fillStyle = "rgba(46, 30, 16, 0.96)";
+      ctx.fillRect(cardX, cardY, cardW, cardH);
+      ctx.strokeStyle = c.wheatGold;
+      ctx.lineWidth = 3;
+      ctx.strokeRect(cardX, cardY, cardW, cardH);
 
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
 
-      ctx.font = "bold 54px Georgia, serif";
+      ctx.font = "bold 46px Georgia, serif";
       ctx.fillStyle = c.shadow;
-      ctx.fillText(title, w * 0.5 + 3, h * 0.5 - 17);
+      ctx.fillText(title, w * 0.5 + 2, cardY + 56);
       ctx.fillStyle = c.wheatBright;
-      ctx.fillText(title, w * 0.5, h * 0.5 - 20);
+      ctx.fillText(title, w * 0.5, cardY + 54);
 
-      ctx.font = "22px Georgia, serif";
+      // Divider
+      ctx.strokeStyle = "rgba(231, 184, 93, 0.55)";
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(cardX + 44, cardY + 90);
+      ctx.lineTo(cardX + cardW - 44, cardY + 90);
+      ctx.stroke();
+
+      // Summary stats
+      ctx.font = "16px Georgia, serif";
       ctx.fillStyle = c.cream;
-      ctx.fillText(subtitle, w * 0.5, h * 0.5 + 34);
+      ctx.fillText(
+        "Level " + level.id + ": " + level.name + "   |   Score: " + this.score,
+        w * 0.5,
+        cardY + 118
+      );
+      ctx.fillText(
+        "Seam: " + this.seamProgress + "/" + this.bobbins.length +
+        "   |   Spools: " + this.threadLeft + "/" + this.spools.length +
+        "   |   Time: " + timeStr,
+        w * 0.5,
+        cardY + 146
+      );
+
+      // Key hints
+      ctx.font = "bold 16px Georgia, serif";
+      ctx.fillStyle = c.wheatGold;
+      ctx.fillText(subtitle, w * 0.5, cardY + 186);
       ctx.restore();
     }
   }
