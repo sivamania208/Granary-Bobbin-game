@@ -3,7 +3,7 @@
 A plain JavaScript 2D Canvas game (`960x600`) with zero external libraries.
 
 ## Current Phase
-- **Phase 15: Level 4 Rotating Bumper & Wind** — Level 4 (`Silo Crosswind`) now features a rotating bumper wall, a gentle crosswind shown by an on-screen `WIND` arrow badge, and a dotted aim preview that accurately reflects the wind.
+- **Phase 16: Level 5 Grand Loom** — Level 5 brings together 6 ordered bobbins, 2 cycling hoppers on visible rails, 2 rotating bumpers (+ static backboard), gentle wind, and 8 limited spools.
 
 ## Project Structure
 - `index.html` — Entry page loading the canvas and scripts.

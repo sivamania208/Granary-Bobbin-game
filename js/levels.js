@@ -179,22 +179,60 @@
       id: 5,
       name: "Grand Loom",
       grainTarget: 15,
+      wind: { x: 65, y: 0 },
       launcher: { x: 180, y: 518 },
       terraces: [
         { x: 40, y: 518, w: 260, h: 24, mound: true },
         { x: 330, y: 420, w: 260, h: 22, mound: true },
         { x: 620, y: 310, w: 290, h: 22, mound: true }
       ],
-      bobbins: [{ x: 110, y: 506, r: 12, color: "#c94c38" }],
-      spools: [{ x: 770, y: 283, w: 48, h: 56, color: "#447a6c" }],
+      bobbins: [
+        { x: 368, y: 407, r: 12, color: "#c94c38" },
+        { x: 460, y: 407, r: 12, color: "#d67d3e" },
+        { x: 552, y: 407, r: 12, color: "#4d8a7b" },
+        { x: 665, y: 297, r: 12, color: "#8c4a62" },
+        { x: 760, y: 297, r: 12, color: "#c96f3a" },
+        { x: 855, y: 297, r: 12, color: "#5e7a4f" }
+      ],
+      spools: [
+        { x: 64, y: 491, w: 30, h: 44, color: "#b84339" },
+        { x: 96, y: 491, w: 30, h: 44, color: "#d9923b" },
+        { x: 128, y: 491, w: 30, h: 44, color: "#447a6c" },
+        { x: 240, y: 491, w: 30, h: 44, color: "#8c4a62" },
+        { x: 272, y: 491, w: 30, h: 44, color: "#c96f3a" },
+        { x: 414, y: 393, w: 30, h: 44, color: "#5e7a4f" },
+        { x: 506, y: 393, w: 30, h: 44, color: "#d9923b" },
+        { x: 712, y: 283, w: 30, h: 44, color: "#b84339" }
+      ],
       walls: [
-        { x1: 300, y1: 175, x2: 450, y2: 130 },
-        { x1: 560, y1: 180, x2: 700, y2: 240 },
-        { x1: 875, y1: 140, x2: 910, y2: 290 }
+        { cx: 385, cy: 195, length: 120, angle: -0.3, spinSpeed: 0.9 },
+        { cx: 650, cy: 185, length: 125, angle: 0.25, spinSpeed: -0.85 },
+        { x1: 878, y1: 135, x2: 910, y2: 285 }
       ],
       hoppers: [
-        { x: 435, y: 285, w: 62, h: 46, cyclePeriod: 3.2, phaseOffset: 0.0 },
-        { x: 660, y: 255, w: 62, h: 46, cyclePeriod: 3.2, phaseOffset: 1.6 }
+        {
+          x: 455,
+          y: 288,
+          w: 58,
+          h: 42,
+          cyclePeriod: 4.0,
+          phaseOffset: 0.0,
+          idle: false,
+          rail: { x1: 375, y1: 288, x2: 545, y2: 288, speed: 1.15 }
+        },
+        {
+          x: 735,
+          y: 235,
+          w: 58,
+          h: 42,
+          cyclePeriod: 4.2,
+          phaseOffset: 1.9,
+          idle: false,
+          rail: { x1: 655, y1: 245, x2: 830, y2: 220, speed: 1.05 }
+        }
+      ],
+      hints: [
+        "Final Loom: 6 ordered bobbins, limited spools (8). Use the rotating bumpers & wind!"
       ]
     }
   ];
