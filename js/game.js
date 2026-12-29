@@ -18,6 +18,7 @@
       this.lastDt = 0;
       this.lastTime = 0;
       this.rafId = null;
+      this.running = false;
 
       this.motes = [];
       for (let i = 0; i < this.config.DUST_COUNT; i += 1) {
@@ -307,12 +308,20 @@
     }
 
     start() {
+      // Ensure only one animation loop and one set of input listeners
+      if (this.rafId !== null) {
+        cancelAnimationFrame(this.rafId);
+        this.rafId = null;
+      }
+      this.input.detach();
       this.input.attach();
+      this.running = true;
       this.lastTime = performance.now();
       this.rafId = requestAnimationFrame(this.tick);
     }
 
     stop() {
+      this.running = false;
       if (this.rafId !== null) {
         cancelAnimationFrame(this.rafId);
         this.rafId = null;
@@ -321,6 +330,10 @@
     }
 
     loop(now) {
+      if (!this.running) {
+        this.rafId = null;
+        return;
+      }
       const rawDt = Math.max(0, (now - this.lastTime) / 1000);
       const dt = Math.min(rawDt, this.config.DT_CAP);
       this.lastTime = now;
