@@ -7,7 +7,7 @@
       return;
     }
 
-    const input = new window.GB.InputManager();
+    const input = new window.GB.InputManager(canvas);
     const game = new window.GB.Game(
       canvas,
       window.GB.CONFIG,

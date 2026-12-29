@@ -65,6 +65,7 @@
     handleInput() {
       const enterPressed = this.input.consumePress("Enter");
       const pausePressed = this.input.consumePress("KeyP");
+      const resetPressed = this.input.consumePress("KeyR");
 
       if (this.state === this.states.MENU && enterPressed) {
         this.setState(this.states.PLAYING);
@@ -72,15 +73,23 @@
         (this.state === this.states.WIN || this.state === this.states.LOSE) &&
         enterPressed
       ) {
-        this.currentLevelIndex = 0;
-        this.setState(this.states.PLAYING);
+        this.restart();
       } else if (this.state === this.states.PLAYING && pausePressed) {
         this.setState(this.states.PAUSED);
       } else if (this.state === this.states.PAUSED && pausePressed) {
         this.setState(this.states.PLAYING);
+      } else if (resetPressed && this.state !== this.states.MENU) {
+        this.restart();
       }
 
       this.input.clearPressed();
+    }
+
+    restart() {
+      this.currentLevelIndex = 0;
+      this.elapsed = 0;
+      this.input.reset();
+      this.setState(this.states.PLAYING);
     }
 
     update(dt) {
@@ -277,16 +286,51 @@
       ctx.textAlign = "right";
       ctx.font = "16px Georgia, serif";
       ctx.fillStyle = c.cream;
-      ctx.fillText("P: Pause  |  dt cap: " + this.config.DT_CAP.toFixed(3) + "s", w - 66, 45);
+      ctx.fillText("P: Pause  |  R: Reset  |  dt cap: " + this.config.DT_CAP.toFixed(3) + "s", w - 66, 45);
+
+      const axis = this.input.getArrowAxis();
+      const spaceDown = this.input.isDown("Space");
+      const m = this.input.mouse;
+
+      // Subtle mouse drag thread preview
+      if (m.dragging) {
+        ctx.strokeStyle = c.wheatBright;
+        ctx.lineWidth = 2.5;
+        ctx.setLineDash([6, 4]);
+        ctx.beginPath();
+        ctx.moveTo(m.startX, m.startY);
+        ctx.lineTo(m.x, m.y);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        ctx.fillStyle = c.threadRed;
+        ctx.beginPath();
+        ctx.arc(m.startX, m.startY, 6, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = c.wheatBright;
+        ctx.beginPath();
+        ctx.arc(m.x, m.y, 5, 0, Math.PI * 2);
+        ctx.fill();
+      }
 
       ctx.textAlign = "center";
       ctx.font = "bold 28px Georgia, serif";
       ctx.fillStyle = c.wheatBright;
-      ctx.fillText("PLAYING", w * 0.5, h * 0.5 - 12);
+      ctx.fillText("PLAYING", w * 0.5, h * 0.5 - 24);
 
       ctx.font = "18px Georgia, serif";
       ctx.fillStyle = c.cream;
-      ctx.fillText("Press P to Pause", w * 0.5, h * 0.5 + 24);
+      ctx.fillText(
+        "Arrows: (" + axis.x + ", " + axis.y + ")  |  Space: " + (spaceDown ? "ON" : "OFF"),
+        w * 0.5,
+        h * 0.5 + 14
+      );
+      ctx.fillText(
+        "Mouse: (" + Math.round(m.x) + ", " + Math.round(m.y) + ")  |  Drag: " + (m.dragging ? "YES" : "NO"),
+        w * 0.5,
+        h * 0.5 + 44
+      );
       ctx.restore();
     }
 

@@ -3,7 +3,7 @@
 A plain JavaScript 2D Canvas game (`960x600`) with zero external libraries.
 
 ## Current Phase
-- **Phase 2: Delta-Time Loop & Game States** — Added a `0.033 s` capped delta-time loop and state machine (`MENU`, `PLAYING`, `PAUSED`, `WIN`, `LOSE`). Press `Enter` to start/restart and `P` to pause/resume.
+- **Phase 3: Input Handling** — Added mouse drag (with accurate canvas coordinate mapping when scaled), Arrow keys, `Space`, `P` (pause), `R` (reset), and full input reset on window `blur`.
 
 ## Project Structure
 - `index.html` — Entry page loading the canvas and scripts.
