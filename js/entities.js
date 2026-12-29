@@ -337,12 +337,13 @@
       this.maxTrail = 24;
     }
 
-    updateStep(dt, gravity, width, height, walls, bounce) {
+    updateStep(dt, gravity, width, height, walls, bounce, windX, windY) {
       if (!this.active) {
         return;
       }
 
-      this.vy += gravity * dt;
+      this.vx += (windX || 0) * dt;
+      this.vy += (gravity + (windY || 0)) * dt;
       this.x += this.vx * dt;
       this.y += this.vy * dt;
 

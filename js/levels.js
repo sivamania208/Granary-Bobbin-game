@@ -140,21 +140,39 @@
       id: 4,
       name: "Silo Crosswind",
       grainTarget: 12,
+      wind: { x: 85, y: 0 },
       launcher: { x: 180, y: 518 },
       terraces: [
         { x: 40, y: 518, w: 260, h: 24, mound: true },
         { x: 340, y: 430, w: 260, h: 22, mound: true },
         { x: 630, y: 330, w: 280, h: 22, mound: true }
       ],
-      bobbins: [{ x: 110, y: 506, r: 12, color: "#c94c38" }],
-      spools: [{ x: 770, y: 303, w: 48, h: 56, color: "#8c4a62" }],
+      bobbins: [
+        { x: 388, y: 417, r: 12, color: "#c94c38" },
+        { x: 472, y: 417, r: 12, color: "#d67d3e" },
+        { x: 556, y: 417, r: 12, color: "#4d8a7b" },
+        { x: 695, y: 317, r: 12, color: "#8c4a62" },
+        { x: 815, y: 317, r: 12, color: "#c96f3a" }
+      ],
+      spools: [
+        { x: 65, y: 491, w: 32, h: 44, color: "#b84339" },
+        { x: 100, y: 491, w: 32, h: 44, color: "#d9923b" },
+        { x: 135, y: 491, w: 32, h: 44, color: "#447a6c" },
+        { x: 240, y: 491, w: 32, h: 44, color: "#8c4a62" },
+        { x: 274, y: 491, w: 32, h: 44, color: "#c96f3a" },
+        { x: 755, y: 303, w: 32, h: 44, color: "#5e7a4f" },
+        { x: 874, y: 303, w: 32, h: 44, color: "#d9923b" }
+      ],
       walls: [
-        { x1: 320, y1: 190, x2: 470, y2: 145 },
-        { x1: 580, y1: 190, x2: 720, y2: 250 }
+        { x1: 315, y1: 185, x2: 465, y2: 140 },
+        { cx: 585, cy: 235, length: 130, angle: -0.35, spinSpeed: 1.05 }
       ],
       hoppers: [
-        { x: 455, y: 290, w: 62, h: 46, cyclePeriod: 3.4, phaseOffset: 0.0 },
-        { x: 645, y: 260, w: 62, h: 46, cyclePeriod: 3.8, phaseOffset: 1.9 }
+        { x: 455, y: 295, w: 60, h: 44, cyclePeriod: 3.6, phaseOffset: 0.0, idle: false },
+        { x: 725, y: 255, w: 60, h: 44, cyclePeriod: 4.0, phaseOffset: 1.8, idle: false }
+      ],
+      hints: [
+        "Gentle crosswind active! Watch the rotating bumper and curved aim preview."
       ]
     },
     {

@@ -3,7 +3,7 @@
 A plain JavaScript 2D Canvas game (`960x600`) with zero external libraries.
 
 ## Current Phase
-- **Phase 14: Level 3 Moving Hoppers on Rails** — Level 3 (`Spool Rafters`) now features 5 ordered bobbins, 2 cycling hoppers sliding along visible brass-and-iron rails, 3 angled bumpers, 7 spools, and a hint.
+- **Phase 15: Level 4 Rotating Bumper & Wind** — Level 4 (`Silo Crosswind`) now features a rotating bumper wall, a gentle crosswind shown by an on-screen `WIND` arrow badge, and a dotted aim preview that accurately reflects the wind.
 
 ## Project Structure
 - `index.html` — Entry page loading the canvas and scripts.

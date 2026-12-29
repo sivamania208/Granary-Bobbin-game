@@ -35,6 +35,7 @@
       this.score = 0;
       this.levelTime = 0;
       this.walls = [];
+      this.wind = { x: 0, y: 0 };
       this.hoppers = [];
       this.shuttles = [];
       this.physicsAccumulator = 0;
@@ -115,7 +116,23 @@
       this.seamProgress = 0;
       this.levelTime = 0;
 
-      this.walls = level.walls || [];
+      this.wind = level.wind
+        ? { x: level.wind.x || 0, y: level.wind.y || 0 }
+        : { x: 0, y: 0 };
+
+      this.walls = (level.walls || []).map(function (w) {
+        const copy = Object.assign({}, w);
+        if (copy.spinSpeed) {
+          const half = (copy.length || 120) * 0.5;
+          const dx = Math.cos(copy.angle || 0) * half;
+          const dy = Math.sin(copy.angle || 0) * half;
+          copy.x1 = copy.cx - dx;
+          copy.y1 = copy.cy - dy;
+          copy.x2 = copy.cx + dx;
+          copy.y2 = copy.cy + dy;
+        }
+        return copy;
+      });
       this.hoppers = (level.hoppers || []).map(function (hp) {
         return new GB.Hopper(
           hp.x,
@@ -249,6 +266,21 @@
           this.hoppers[i].update(dt);
         }
 
+        // Rotate any spinning bumpers
+        for (let wIdx = 0; wIdx < this.walls.length; wIdx += 1) {
+          const wall = this.walls[wIdx];
+          if (wall.spinSpeed) {
+            wall.angle = (wall.angle || 0) + wall.spinSpeed * dt;
+            const half = (wall.length || 120) * 0.5;
+            const dx = Math.cos(wall.angle) * half;
+            const dy = Math.sin(wall.angle) * half;
+            wall.x1 = wall.cx - dx;
+            wall.y1 = wall.cy - dy;
+            wall.x2 = wall.cx + dx;
+            wall.y2 = wall.cy + dy;
+          }
+        }
+
         // Fixed physics substep loop to prevent shuttle tunnelling
         const fixedStep = this.config.FIXED_STEP;
         const bounce = this.config.WALL_BOUNCE;
@@ -263,7 +295,9 @@
               this.config.CANVAS_WIDTH,
               this.config.CANVAS_HEIGHT,
               this.walls,
-              bounce
+              bounce,
+              this.wind.x,
+              this.wind.y
             );
 
             // A clogged hopper snags the shuttle and ends the shot
@@ -558,6 +592,11 @@
       // Angled deflector wall segments
       this.drawWalls(ctx, this.walls, c);
 
+      // Gentle wind arrow indicator when level has wind
+      if (this.wind && (this.wind.x !== 0 || this.wind.y !== 0)) {
+        this.drawWindArrow(ctx, c);
+      }
+
       // Cycling open/clogged hoppers (rails drawn behind hoppers)
       for (let i = 0; i < this.hoppers.length; i += 1) {
         this.hoppers[i].drawRail(ctx, c);
@@ -773,17 +812,62 @@
       ctx.restore();
     }
 
+    drawWindArrow(ctx, c) {
+      const wx = this.wind.x;
+      const wy = this.wind.y;
+      const mag = Math.hypot(wx, wy);
+      if (mag === 0) {
+        return;
+      }
+      const angle = Math.atan2(wy, wx);
+      const bx = 92;
+      const by = 132;
+
+      ctx.save();
+      ctx.translate(bx, by);
+
+      ctx.fillStyle = "rgba(30, 18, 9, 0.72)";
+      ctx.strokeStyle = c.wheatGold;
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.arc(0, 0, 28, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.save();
+      ctx.rotate(angle);
+      ctx.strokeStyle = c.wheatBright;
+      ctx.lineWidth = 3;
+      ctx.lineCap = "round";
+      ctx.beginPath();
+      ctx.moveTo(-14, 0);
+      ctx.lineTo(14, 0);
+      ctx.moveTo(6, -7);
+      ctx.lineTo(14, 0);
+      ctx.lineTo(6, 7);
+      ctx.stroke();
+      ctx.restore();
+
+      ctx.font = "bold 11px Georgia, serif";
+      ctx.fillStyle = c.cream;
+      ctx.textAlign = "center";
+      ctx.fillText("WIND", 0, 42);
+      ctx.restore();
+    }
+
     drawAimPreview(ctx, vel, c) {
       const anchor = this.getLaunchAnchor();
       const count = this.config.AIM_DOT_COUNT;
       const step = this.config.AIM_DOT_STEP;
       const g = this.config.GRAVITY;
+      const wx = this.wind ? this.wind.x : 0;
+      const wy = this.wind ? this.wind.y : 0;
 
       ctx.save();
       for (let i = 1; i <= count; i += 1) {
         const t = i * step;
-        const px = anchor.x + vel.vx * t;
-        const py = anchor.y + vel.vy * t + 0.5 * g * t * t;
+        const px = anchor.x + vel.vx * t + 0.5 * wx * t * t;
+        const py = anchor.y + vel.vy * t + 0.5 * (g + wy) * t * t;
         const alpha = 1 - i / (count + 1);
         const radius = Math.max(2.2, 5.2 - i * 0.3);
 
