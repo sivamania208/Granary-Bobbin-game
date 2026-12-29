@@ -18,6 +18,7 @@
         dx: 0,
         dy: 0
       };
+      this.releasedDrag = null;
 
       this.preventCodes = new Set([
         "ArrowUp",
@@ -118,10 +119,26 @@
     }
 
     handleMouseUp() {
+      if (this.mouse.dragging) {
+        this.releasedDrag = {
+          startX: this.mouse.startX,
+          startY: this.mouse.startY,
+          endX: this.mouse.x,
+          endY: this.mouse.y,
+          dx: this.mouse.x - this.mouse.startX,
+          dy: this.mouse.y - this.mouse.startY
+        };
+      }
       this.mouse.down = false;
       this.mouse.dragging = false;
       this.mouse.dx = 0;
       this.mouse.dy = 0;
+    }
+
+    consumeMouseRelease() {
+      const drag = this.releasedDrag;
+      this.releasedDrag = null;
+      return drag;
     }
 
     handleBlur() {
@@ -131,6 +148,7 @@
     reset() {
       this.keys.clear();
       this.pressed.clear();
+      this.releasedDrag = null;
       this.mouse.down = false;
       this.mouse.dragging = false;
       this.mouse.startX = 0;

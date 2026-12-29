@@ -3,7 +3,7 @@
 A plain JavaScript 2D Canvas game (`960x600`) with zero external libraries.
 
 ## Current Phase
-- **Phase 4: Scene Rendering** — Draws the terraced grain elevator (tower, chute, elevator belt, timber terraces, cross braces, wheat mounds), wooden launcher with loaded bobbin, bobbins, and thread spools.
+- **Phase 5: Thread Shuttle Launch & Aim Preview** — Drag and release with the mouse, or aim with Arrows and press `Space`, to launch a `ThreadShuttle` with a short dotted ballistic aim preview.
 
 ## Project Structure
 - `index.html` — Entry page loading the canvas and scripts.

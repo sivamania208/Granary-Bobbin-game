@@ -228,8 +228,85 @@
     }
   }
 
+  class ThreadShuttle {
+    constructor(x, y, vx, vy) {
+      this.x = x;
+      this.y = y;
+      this.vx = vx;
+      this.vy = vy;
+      this.radius = 10;
+      this.active = true;
+      this.trail = [{ x: x, y: y }];
+      this.maxTrail = 18;
+    }
+
+    update(dt, gravity, width, height) {
+      if (!this.active) {
+        return;
+      }
+
+      this.vy += gravity * dt;
+      this.x += this.vx * dt;
+      this.y += this.vy * dt;
+
+      this.trail.push({ x: this.x, y: this.y });
+      if (this.trail.length > this.maxTrail) {
+        this.trail.shift();
+      }
+
+      if (this.x < -60 || this.x > width + 60 || this.y > height - 78) {
+        this.active = false;
+      }
+    }
+
+    draw(ctx, c) {
+      // Draw trailing thread
+      if (this.trail.length > 1) {
+        ctx.save();
+        ctx.strokeStyle = c.wheatBright;
+        ctx.lineWidth = 2.5;
+        ctx.globalAlpha = 0.7;
+        ctx.beginPath();
+        ctx.moveTo(this.trail[0].x, this.trail[0].y);
+        for (let i = 1; i < this.trail.length; i += 1) {
+          ctx.lineTo(this.trail[i].x, this.trail[i].y);
+        }
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      const angle = Math.atan2(this.vy, this.vx);
+      ctx.save();
+      ctx.translate(this.x, this.y);
+      ctx.rotate(angle);
+
+      // Pointed wooden shuttle body
+      ctx.fillStyle = c.wheatGold;
+      ctx.strokeStyle = c.woodDark;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(18, 0);
+      ctx.quadraticCurveTo(6, -10, -14, -6);
+      ctx.lineTo(-18, 0);
+      ctx.lineTo(-14, 6);
+      ctx.quadraticCurveTo(6, 10, 18, 0);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // Wound crimson thread core
+      ctx.fillStyle = c.threadRed;
+      ctx.beginPath();
+      ctx.ellipse(-1, 0, 8, 4, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.restore();
+    }
+  }
+
   GB.DustMote = DustMote;
   GB.Bobbin = Bobbin;
   GB.ThreadSpool = ThreadSpool;
   GB.Launcher = Launcher;
+  GB.ThreadShuttle = ThreadShuttle;
 })();

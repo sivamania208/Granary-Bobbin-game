@@ -29,10 +29,49 @@
       this.launcher = null;
       this.bobbins = [];
       this.spools = [];
+      this.shuttles = [];
+      this.aimAngle = -0.68;
+      this.aimPower = 0.78;
       this.loadedBobbin = new GB.Bobbin(0, 0, 14, this.config.COLORS.threadRed);
       this.loadLevel(this.currentLevelIndex);
 
       this.tick = this.loop.bind(this);
+    }
+
+    getLaunchAnchor() {
+      if (!this.launcher) {
+        return { x: 185, y: 462 };
+      }
+      return { x: this.launcher.x, y: this.launcher.y - 56 };
+    }
+
+    getKeyboardLaunchVelocity() {
+      const speed = this.aimPower * this.config.MAX_LAUNCH_SPEED;
+      return {
+        vx: Math.cos(this.aimAngle) * speed,
+        vy: Math.sin(this.aimAngle) * speed
+      };
+    }
+
+    getDragLaunchVelocity(drag) {
+      const pullX = drag.startX - drag.endX;
+      const pullY = drag.startY - drag.endY;
+      const dist = Math.hypot(pullX, pullY);
+      if (dist < this.config.MIN_DRAG_DISTANCE) {
+        return null;
+      }
+      const clamped = Math.min(dist, this.config.MAX_DRAG_DISTANCE);
+      const ratio = clamped / this.config.MAX_DRAG_DISTANCE;
+      const speed = ratio * this.config.MAX_LAUNCH_SPEED;
+      return {
+        vx: (pullX / dist) * speed,
+        vy: (pullY / dist) * speed
+      };
+    }
+
+    launchShuttle(vx, vy) {
+      const anchor = this.getLaunchAnchor();
+      this.shuttles.push(new GB.ThreadShuttle(anchor.x, anchor.y, vx, vy));
     }
 
     loadLevel(index) {
@@ -50,6 +89,8 @@
       this.spools = (level.spools || []).map(function (s) {
         return new GB.ThreadSpool(s.x, s.y, s.w, s.h, s.color);
       });
+
+      this.shuttles = [];
     }
 
     setState(nextState) {
@@ -89,6 +130,8 @@
       const enterPressed = this.input.consumePress("Enter");
       const pausePressed = this.input.consumePress("KeyP");
       const resetPressed = this.input.consumePress("KeyR");
+      const spacePressed = this.input.consumePress("Space");
+      const releasedDrag = this.input.consumeMouseRelease();
 
       if (this.state === this.states.MENU && enterPressed) {
         this.setState(this.states.PLAYING);
@@ -103,6 +146,16 @@
         this.setState(this.states.PLAYING);
       } else if (resetPressed && this.state !== this.states.MENU) {
         this.restart();
+      } else if (this.state === this.states.PLAYING) {
+        if (releasedDrag) {
+          const vel = this.getDragLaunchVelocity(releasedDrag);
+          if (vel) {
+            this.launchShuttle(vel.vx, vel.vy);
+          }
+        } else if (spacePressed) {
+          const vel = this.getKeyboardLaunchVelocity();
+          this.launchShuttle(vel.vx, vel.vy);
+        }
       }
 
       this.input.clearPressed();
@@ -111,6 +164,8 @@
     restart() {
       this.loadLevel(0);
       this.elapsed = 0;
+      this.aimAngle = -0.68;
+      this.aimPower = 0.78;
       this.input.reset();
       this.setState(this.states.PLAYING);
     }
@@ -123,6 +178,29 @@
       this.elapsed += dt;
       for (let i = 0; i < this.motes.length; i += 1) {
         this.motes[i].update(dt);
+      }
+
+      if (this.state === this.states.PLAYING) {
+        const axis = this.input.getArrowAxis();
+        if (axis.y !== 0) {
+          this.aimAngle = Math.max(-1.42, Math.min(-0.08, this.aimAngle + axis.y * 1.4 * dt));
+        }
+        if (axis.x !== 0) {
+          this.aimPower = Math.max(0.35, Math.min(1.0, this.aimPower + axis.x * 0.75 * dt));
+        }
+
+        for (let i = this.shuttles.length - 1; i >= 0; i -= 1) {
+          const shuttle = this.shuttles[i];
+          shuttle.update(
+            dt,
+            this.config.GRAVITY,
+            this.config.CANVAS_WIDTH,
+            this.config.CANVAS_HEIGHT
+          );
+          if (!shuttle.active) {
+            this.shuttles.splice(i, 1);
+          }
+        }
       }
     }
 
@@ -383,6 +461,27 @@
         this.launcher.draw(ctx, c, this.loadedBobbin);
       }
 
+      // Short dotted aim preview (mouse drag or keyboard aim)
+      const m = this.input.mouse;
+      let previewVel = this.getKeyboardLaunchVelocity();
+      if (m.dragging) {
+        const dragVel = this.getDragLaunchVelocity({
+          startX: m.startX,
+          startY: m.startY,
+          endX: m.x,
+          endY: m.y
+        });
+        if (dragVel) {
+          previewVel = dragVel;
+        }
+      }
+      this.drawAimPreview(ctx, previewVel, c);
+
+      // Active launched thread shuttles
+      for (let i = 0; i < this.shuttles.length; i += 1) {
+        this.shuttles[i].draw(ctx, c);
+      }
+
       ctx.save();
       ctx.fillStyle = "rgba(30, 18, 9, 0.55)";
       ctx.fillRect(48, 22, w - 96, 46);
@@ -405,15 +504,13 @@
       ctx.fillStyle = c.cream;
       ctx.fillText("P: Pause  |  R: Reset  |  dt cap: " + this.config.DT_CAP.toFixed(3) + "s", w - 66, 45);
 
-      const axis = this.input.getArrowAxis();
       const spaceDown = this.input.isDown("Space");
-      const m = this.input.mouse;
 
-      // Subtle mouse drag thread preview
+      // Subtle mouse drag thread line
       if (m.dragging) {
         ctx.strokeStyle = c.wheatBright;
-        ctx.lineWidth = 2.5;
-        ctx.setLineDash([6, 4]);
+        ctx.lineWidth = 2;
+        ctx.setLineDash([5, 4]);
         ctx.beginPath();
         ctx.moveTo(m.startX, m.startY);
         ctx.lineTo(m.x, m.y);
@@ -422,12 +519,7 @@
 
         ctx.fillStyle = c.threadRed;
         ctx.beginPath();
-        ctx.arc(m.startX, m.startY, 6, 0, Math.PI * 2);
-        ctx.fill();
-
-        ctx.fillStyle = c.wheatBright;
-        ctx.beginPath();
-        ctx.arc(m.x, m.y, 5, 0, Math.PI * 2);
+        ctx.arc(m.startX, m.startY, 5, 0, Math.PI * 2);
         ctx.fill();
       }
 
@@ -435,12 +527,37 @@
       ctx.textAlign = "center";
       ctx.font = "15px Georgia, serif";
       ctx.fillStyle = "rgba(251, 240, 217, 0.88)";
+      const deg = Math.round((-this.aimAngle * 180) / Math.PI);
+      const pwr = Math.round(this.aimPower * 100);
       ctx.fillText(
-        "Arrows: (" + axis.x + ", " + axis.y + ")  |  Space: " + (spaceDown ? "ON" : "OFF") +
-        "  |  Mouse: (" + Math.round(m.x) + ", " + Math.round(m.y) + ")  |  Drag: " + (m.dragging ? "YES" : "NO"),
+        "Drag+Release or Arrows+Space to Launch  |  Aim: " + deg + "°  Power: " + pwr +
+        "%  |  Shuttles: " + this.shuttles.length + (spaceDown ? "  [SPACE]" : ""),
         w * 0.5,
         h - 32
       );
+      ctx.restore();
+    }
+
+    drawAimPreview(ctx, vel, c) {
+      const anchor = this.getLaunchAnchor();
+      const count = this.config.AIM_DOT_COUNT;
+      const step = this.config.AIM_DOT_STEP;
+      const g = this.config.GRAVITY;
+
+      ctx.save();
+      for (let i = 1; i <= count; i += 1) {
+        const t = i * step;
+        const px = anchor.x + vel.vx * t;
+        const py = anchor.y + vel.vy * t + 0.5 * g * t * t;
+        const alpha = 1 - i / (count + 1);
+        const radius = Math.max(2.2, 5.2 - i * 0.3);
+
+        ctx.globalAlpha = alpha * 0.9;
+        ctx.fillStyle = i % 2 === 0 ? c.wheatGold : c.wheatBright;
+        ctx.beginPath();
+        ctx.arc(px, py, radius, 0, Math.PI * 2);
+        ctx.fill();
+      }
       ctx.restore();
     }
 
