@@ -28,6 +28,7 @@
 
       this.launcher = null;
       this.bobbins = [];
+      this.nextBobbinOrder = 1;
       this.spools = [];
       this.walls = [];
       this.shuttles = [];
@@ -84,9 +85,10 @@
         ? new GB.Launcher(level.launcher.x, level.launcher.y)
         : new GB.Launcher(185, 518);
 
-      this.bobbins = (level.bobbins || []).map(function (b) {
-        return new GB.Bobbin(b.x, b.y, b.r, b.color);
+      this.bobbins = (level.bobbins || []).map(function (b, idx) {
+        return new GB.Bobbin(b.x, b.y, b.r, b.color, idx + 1);
       });
+      this.nextBobbinOrder = 1;
 
       this.spools = (level.spools || []).map(function (s) {
         return new GB.ThreadSpool(s.x, s.y, s.w, s.h, s.color);
@@ -211,6 +213,22 @@
             );
             if (!shuttle.active) {
               this.shuttles.splice(i, 1);
+              continue;
+            }
+
+            // A bobbin winds only after >= 1 bumper bounce and only in order
+            if (shuttle.bounces >= 1) {
+              for (let j = 0; j < this.bobbins.length; j += 1) {
+                const bobbin = this.bobbins[j];
+                if (!bobbin.wound && bobbin.order === this.nextBobbinOrder) {
+                  const hitDist = Math.hypot(shuttle.x - bobbin.x, shuttle.y - bobbin.y);
+                  if (hitDist <= shuttle.radius + bobbin.radius) {
+                    bobbin.wound = true;
+                    this.nextBobbinOrder += 1;
+                  }
+                  break;
+                }
+              }
             }
           }
           this.physicsAccumulator -= fixedStep;
@@ -468,9 +486,11 @@
         this.spools[i].draw(ctx, c);
       }
 
-      // Bobbins on terraces
+      // Bobbins on terraces (showing required order and highlighting next)
       for (let i = 0; i < this.bobbins.length; i += 1) {
-        this.bobbins[i].draw(ctx, c);
+        const bobbin = this.bobbins[i];
+        const isNext = !bobbin.wound && bobbin.order === this.nextBobbinOrder;
+        bobbin.draw(ctx, c, isNext);
       }
 
       // Launcher on lower terrace
@@ -546,9 +566,15 @@
       ctx.fillStyle = "rgba(251, 240, 217, 0.88)";
       const deg = Math.round((-this.aimAngle * 180) / Math.PI);
       const pwr = Math.round(this.aimPower * 100);
+      const woundCount = this.nextBobbinOrder - 1;
+      const totalBobbins = this.bobbins.length;
+      const nextLabel =
+        this.nextBobbinOrder <= totalBobbins ? "#" + this.nextBobbinOrder : "DONE";
       ctx.fillText(
-        "Drag+Release or Arrows+Space to Launch  |  Aim: " + deg + "°  Power: " + pwr +
-        "%  |  Shuttles: " + this.shuttles.length + (spaceDown ? "  [SPACE]" : ""),
+        "Aim: " + deg + "°  Power: " + pwr +
+        "%  |  Bobbins: " + woundCount + "/" + totalBobbins +
+        " (Next: " + nextLabel + ")  |  Bounce first!" +
+        (spaceDown ? "  [SPACE]" : ""),
         w * 0.5,
         h - 32
       );

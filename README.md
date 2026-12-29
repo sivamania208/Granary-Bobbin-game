@@ -3,7 +3,7 @@
 A plain JavaScript 2D Canvas game (`960x600`) with zero external libraries.
 
 ## Current Phase
-- **Phase 6: Fixed-Step Wall Reflection** — Reflects launched thread shuttles off angled brass-trimmed wall segments using a `1/240 s` fixed-timestep physics accumulator with no tunnelling.
+- **Phase 7: Ordered Bobbin Winding** — Bobbins show numbered order badges (`1`, `2`, `3`, ...), highlight the next target, and only wind when hit by a shuttle that has bounced off at least one angled wall segment.
 
 ## Project Structure
 - `index.html` — Entry page loading the canvas and scripts.

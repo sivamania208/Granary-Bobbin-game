@@ -47,17 +47,30 @@
   }
 
   class Bobbin {
-    constructor(x, y, radius, threadColor) {
+    constructor(x, y, radius, threadColor, order) {
       this.x = x;
       this.y = y;
       this.radius = radius || 14;
       this.threadColor = threadColor || "#c94c38";
+      this.order = order || 1;
+      this.wound = false;
     }
 
-    draw(ctx, c) {
+    draw(ctx, c, isNext) {
       const r = this.radius;
       ctx.save();
       ctx.translate(this.x, this.y);
+
+      // Highlight halo for the next bobbin in order
+      if (isNext && !this.wound) {
+        ctx.strokeStyle = c.wheatBright;
+        ctx.lineWidth = 2.5;
+        ctx.globalAlpha = 0.85;
+        ctx.beginPath();
+        ctx.arc(0, 0, r + 6, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.globalAlpha = 1;
+      }
 
       // Soft drop shadow
       ctx.fillStyle = "rgba(18, 10, 4, 0.42)";
@@ -66,11 +79,11 @@
       ctx.fill();
 
       // Thread coil
-      ctx.fillStyle = this.threadColor;
+      ctx.fillStyle = this.wound ? c.wheatGold : this.threadColor;
       ctx.fillRect(-r * 0.62, -r * 0.56, r * 1.24, r * 1.12);
 
       // Thread winding lines
-      ctx.strokeStyle = "rgba(255, 240, 215, 0.45)";
+      ctx.strokeStyle = this.wound ? c.cream : "rgba(255, 240, 215, 0.45)";
       ctx.lineWidth = 1.4;
       for (let i = -2; i <= 2; i += 1) {
         const ly = i * (r * 0.2);
@@ -81,7 +94,7 @@
       }
 
       // Top and bottom flanges
-      ctx.fillStyle = c.wheatGold;
+      ctx.fillStyle = this.wound ? c.wheatBright : c.wheatGold;
       ctx.strokeStyle = c.woodDark;
       ctx.lineWidth = 1.5;
 
@@ -90,6 +103,21 @@
 
       ctx.fillRect(-r * 0.88, r * 0.48, r * 1.76, r * 0.28);
       ctx.strokeRect(-r * 0.88, r * 0.48, r * 1.76, r * 0.28);
+
+      // Order badge above the bobbin (or checkmark when wound)
+      ctx.fillStyle = this.wound ? "#3f7a54" : isNext ? c.wheatBright : c.woodDark;
+      ctx.strokeStyle = this.wound ? c.cream : c.wheatGold;
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.arc(0, -r - 12, 9, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.font = "bold 11px Georgia, serif";
+      ctx.fillStyle = this.wound ? c.cream : isNext ? c.woodDark : c.cream;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(this.wound ? "✓" : String(this.order), 0, -r - 11.5);
 
       ctx.restore();
     }
