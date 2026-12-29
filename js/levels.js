@@ -45,23 +45,38 @@
       id: 2,
       name: "Timber Loft",
       grainTarget: 8,
+      timeLimit: 100,
       launcher: { x: 180, y: 518 },
       terraces: [
         { x: 40, y: 518, w: 300, h: 24, mound: true },
         { x: 330, y: 440, w: 240, h: 22, mound: true },
         { x: 590, y: 360, w: 320, h: 22, mound: true }
       ],
-      bobbins: [{ x: 110, y: 506, r: 12, color: "#c94c38" }],
+      bobbins: [
+        { x: 375, y: 427, r: 13, color: "#c94c38" },
+        { x: 495, y: 427, r: 13, color: "#d67d3e" },
+        { x: 660, y: 347, r: 13, color: "#4d8a7b" },
+        { x: 820, y: 347, r: 13, color: "#8c4a62" }
+      ],
       spools: [
-        { x: 460, y: 413, w: 44, h: 54, color: "#b84339" },
-        { x: 750, y: 333, w: 48, h: 56, color: "#447a6c" }
+        { x: 430, y: 413, w: 34, h: 46, color: "#b84339" },
+        { x: 538, y: 413, w: 34, h: 46, color: "#d9923b" },
+        { x: 618, y: 333, w: 34, h: 46, color: "#447a6c" },
+        { x: 715, y: 333, w: 34, h: 46, color: "#8c4a62" },
+        { x: 765, y: 333, w: 34, h: 46, color: "#c96f3a" },
+        { x: 874, y: 333, w: 34, h: 46, color: "#5e7a4f" }
       ],
       walls: [
         { x1: 340, y1: 170, x2: 500, y2: 125 },
+        { x1: 600, y1: 195, x2: 735, y2: 245 },
         { x1: 850, y1: 170, x2: 905, y2: 320 }
       ],
       hoppers: [
-        { x: 470, y: 280, w: 62, h: 46, cyclePeriod: 3.8, phaseOffset: 0.5 }
+        { x: 455, y: 280, w: 62, h: 46, cyclePeriod: 3.8, phaseOffset: 0.0, idle: false },
+        { x: 695, y: 278, w: 62, h: 46, cyclePeriod: 4.2, phaseOffset: 1.9, idle: false }
+      ],
+      hints: [
+        "Hoppers now cycle OPEN and CLOGGED. Time limit: 100s."
       ]
     },
     {

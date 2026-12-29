@@ -222,6 +222,12 @@
 
       if (this.state === this.states.PLAYING) {
         this.levelTime += dt;
+        const currentLevel = this.levels[this.currentLevelIndex];
+        if (currentLevel && currentLevel.timeLimit && this.levelTime >= currentLevel.timeLimit) {
+          this.levelTime = currentLevel.timeLimit;
+          this.setState(this.states.LOSE);
+          return;
+        }
         const axis = this.input.getArrowAxis();
         if (axis.y !== 0) {
           this.aimAngle = Math.max(-1.42, Math.min(-0.08, this.aimAngle + axis.y * 1.4 * dt));
@@ -594,8 +600,11 @@
       ctx.lineWidth = 1.5;
       ctx.strokeRect(42, 16, w - 84, 58);
 
-      const mins = Math.floor(this.levelTime / 60);
-      const secs = Math.floor(this.levelTime % 60);
+      const displayTime = level.timeLimit
+        ? Math.max(0, level.timeLimit - this.levelTime)
+        : this.levelTime;
+      const mins = Math.floor(displayTime / 60);
+      const secs = Math.floor(displayTime % 60);
       const timeStr =
         String(mins).padStart(2, "0") + ":" + String(secs).padStart(2, "0");
 
@@ -777,8 +786,11 @@
 
     drawOverlay(ctx, w, h, c, title, subtitle) {
       const level = this.levels[this.currentLevelIndex] || { id: 1, name: "Level 1" };
-      const mins = Math.floor(this.levelTime / 60);
-      const secs = Math.floor(this.levelTime % 60);
+      const displayTime = level.timeLimit
+        ? Math.max(0, level.timeLimit - this.levelTime)
+        : this.levelTime;
+      const mins = Math.floor(displayTime / 60);
+      const secs = Math.floor(displayTime % 60);
       const timeStr =
         String(mins).padStart(2, "0") + ":" + String(secs).padStart(2, "0");
 

@@ -3,7 +3,7 @@
 A plain JavaScript 2D Canvas game (`960x600`) with zero external libraries.
 
 ## Current Phase
-- **Phase 12: Level 1 Layout & Hints** — All layouts live in `js/levels.js`. Level 1 now features 3 ordered bobbins, 2 angled bumpers, an idle open hopper, generous thread (6 spools), and on-screen hints.
+- **Phase 13: Level 2 Layout & Time Limit** — Level 2 now features 4 ordered bobbins, 2 cycling `OPEN`/`CLOGGED` hoppers, 3 angled bumpers, 6 spools, and a `100s` countdown timer.
 
 ## Project Structure
 - `index.html` — Entry page loading the canvas and scripts.
