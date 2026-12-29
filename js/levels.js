@@ -17,23 +17,28 @@
         { x: 720, y: 310, w: 200, h: 22, mound: true }
       ],
       bobbins: [
-        { x: 112, y: 506, r: 12, color: "#c94c38" },
-        { x: 412, y: 441, r: 13, color: "#d67d3e" },
-        { x: 615, y: 369, r: 13, color: "#4d8a7b" }
+        { x: 412, y: 441, r: 13, color: "#c94c38" },
+        { x: 615, y: 369, r: 13, color: "#d67d3e" },
+        { x: 800, y: 297, r: 13, color: "#4d8a7b" }
       ],
       spools: [
-        { x: 495, y: 427, w: 42, h: 52, color: "#b84339" },
-        { x: 690, y: 355, w: 44, h: 54, color: "#d9923b" },
-        { x: 790, y: 281, w: 48, h: 58, color: "#447a6c" },
-        { x: 858, y: 283, w: 42, h: 52, color: "#8c4a62" }
+        { x: 468, y: 427, w: 36, h: 48, color: "#b84339" },
+        { x: 512, y: 427, w: 36, h: 48, color: "#d9923b" },
+        { x: 668, y: 355, w: 36, h: 48, color: "#447a6c" },
+        { x: 712, y: 355, w: 36, h: 48, color: "#8c4a62" },
+        { x: 852, y: 283, w: 36, h: 48, color: "#c96f3a" },
+        { x: 892, y: 283, w: 36, h: 48, color: "#5e7a4f" }
       ],
       walls: [
-        { x1: 310, y1: 185, x2: 455, y2: 140 },
-        { x1: 560, y1: 210, x2: 685, y2: 265 },
-        { x1: 880, y1: 150, x2: 912, y2: 290 }
+        { x1: 310, y1: 185, x2: 465, y2: 140 },
+        { x1: 575, y1: 205, x2: 715, y2: 260 }
       ],
       hoppers: [
-        { x: 465, y: 292, w: 62, h: 46, cyclePeriod: 4.2, phaseOffset: 0.0 }
+        { x: 470, y: 292, w: 62, h: 46, cyclePeriod: 4.2, phaseOffset: 0.0, idle: true }
+      ],
+      hints: [
+        "Drag & release (or Arrows + Space) to launch a thread shuttle.",
+        "Bounce off an angled bumper first, then wind bobbins #1 → #2 → #3."
       ]
     },
     {

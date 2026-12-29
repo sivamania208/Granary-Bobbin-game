@@ -411,18 +411,23 @@
   }
 
   class Hopper {
-    constructor(x, y, width, height, cyclePeriod, phaseOffset) {
+    constructor(x, y, width, height, cyclePeriod, phaseOffset, idle) {
       this.x = x;
       this.y = y;
       this.width = width || 62;
       this.height = height || 48;
       this.cyclePeriod = cyclePeriod || 4.0;
       this.timer = phaseOffset || 0;
+      this.idle = Boolean(idle);
       this.clogged = false;
       this.update(0);
     }
 
     update(dt) {
+      if (this.idle) {
+        this.clogged = false;
+        return;
+      }
       this.timer += dt;
       const t = ((this.timer % this.cyclePeriod) + this.cyclePeriod) % this.cyclePeriod;
       this.clogged = t >= this.cyclePeriod * 0.5;

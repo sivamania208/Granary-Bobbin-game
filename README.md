@@ -3,7 +3,7 @@
 A plain JavaScript 2D Canvas game (`960x600`) with zero external libraries.
 
 ## Current Phase
-- **Phase 11: Overlays & Level Reset** — Framed overlays for `PAUSED`, `WIN`, and `LOSE` with level stats and key hints. Pressing `R` resets thread, spools, bobbins, hoppers, seam progress, shuttles, and the timer.
+- **Phase 12: Level 1 Layout & Hints** — All layouts live in `js/levels.js`. Level 1 now features 3 ordered bobbins, 2 angled bumpers, an idle open hopper, generous thread (6 spools), and on-screen hints.
 
 ## Project Structure
 - `index.html` — Entry page loading the canvas and scripts.

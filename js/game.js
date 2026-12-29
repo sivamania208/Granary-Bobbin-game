@@ -117,7 +117,7 @@
 
       this.walls = level.walls || [];
       this.hoppers = (level.hoppers || []).map(function (hp) {
-        return new GB.Hopper(hp.x, hp.y, hp.w, hp.h, hp.cyclePeriod, hp.phaseOffset);
+        return new GB.Hopper(hp.x, hp.y, hp.w, hp.h, hp.cyclePeriod, hp.phaseOffset, hp.idle);
       });
       this.shuttles = [];
       this.physicsAccumulator = 0;
@@ -673,6 +673,16 @@
         ctx.beginPath();
         ctx.arc(m.startX, m.startY, 5, 0, Math.PI * 2);
         ctx.fill();
+      }
+
+      // Optional per-level hints from levels.js
+      if (level.hints && level.hints.length > 0) {
+        ctx.textAlign = "center";
+        ctx.font = "italic 14px Georgia, serif";
+        ctx.fillStyle = "rgba(251, 240, 217, 0.85)";
+        for (let hi = 0; hi < level.hints.length; hi += 1) {
+          ctx.fillText(level.hints[hi], w * 0.5, 92 + hi * 18);
+        }
       }
 
       // Compact bottom HUD readout: Next bobbins + aim info
